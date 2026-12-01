@@ -1,0 +1,390 @@
+#!/usr/bin/env python3
+"""Local Azure Boards Sprint planner. Uses only Python's standard library."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import threading
+import unicodedata
+import webbrowser
+from collections import defaultdict
+from datetime import date, datetime, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+
+ROOT = Path(__file__).resolve().parent
+CONFIG_FILE = ROOT / "config.json"
+DEFAULT_CONFIG = {
+    "organization": "",
+    "project": "",
+    "team": "",
+    "area": "eproc\\eproc\\DIDEP",
+    "pbi_type": "Product Backlog Item",
+    "task_type": "Task",
+    "history_sprints": 3,
+    "recurrence_threshold": 2,
+    "early_sprint_days": 3,
+}
+CONFIG_LOCK = threading.Lock()
+AUTH_LOCK = threading.Lock()
+AUTH_STATE = {"running": False, "output": "", "success": None}
+
+
+class AppError(Exception):
+    pass
+
+
+def load_config():
+    try:
+        data = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+        return {**DEFAULT_CONFIG, **data}
+    except (OSError, ValueError):
+        return DEFAULT_CONFIG.copy()
+
+
+def save_config(data):
+    clean = {key: data.get(key, DEFAULT_CONFIG[key]) for key in DEFAULT_CONFIG}
+    clean["history_sprints"] = max(1, min(12, int(clean["history_sprints"])))
+    clean["recurrence_threshold"] = max(1, min(clean["history_sprints"], int(clean["recurrence_threshold"])))
+    clean["early_sprint_days"] = max(0, min(30, int(clean["early_sprint_days"])))
+    with CONFIG_LOCK:
+        CONFIG_FILE.write_text(json.dumps(clean, ensure_ascii=False, indent=2), encoding="utf-8")
+    return clean
+
+
+def az_available():
+    return shutil.which("az") is not None
+
+
+def run_az(args, timeout=120):
+    if not az_available():
+        raise AppError("Azure CLI não encontrado. Instale o Azure CLI e reinicie a aplicação.")
+    command = ["az", *args]
+    try:
+        proc = subprocess.run(command, text=True, capture_output=True, timeout=timeout, check=False)
+    except subprocess.TimeoutExpired as exc:
+        raise AppError("O Azure CLI excedeu o tempo limite. Tente novamente.") from exc
+    if proc.returncode:
+        msg = (proc.stderr or proc.stdout).strip()
+        if "az login" in msg.lower() or "not logged" in msg.lower() or "authentication" in msg.lower():
+            msg = "Sessão do Azure CLI ausente ou expirada. Use o botão Entrar com Microsoft.\n" + msg
+        raise AppError(msg[-3500:] or "O Azure CLI retornou um erro.")
+    try:
+        return json.loads(proc.stdout) if proc.stdout.strip() else None
+    except json.JSONDecodeError as exc:
+        raise AppError("Resposta inesperada do Azure CLI: " + proc.stdout[:500]) from exc
+
+
+def context_args(config):
+    args = ["--org", config["organization"], "--project", config["project"], "--output", "json"]
+    return args
+
+
+def parse_day(value):
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
+    except (TypeError, ValueError):
+        return None
+
+
+def flatten_items(raw):
+    if isinstance(raw, list):
+        values = raw
+    elif isinstance(raw, dict):
+        values = raw.get("workItems", raw.get("value", raw.get("items", [])))
+    else:
+        values = []
+    result = []
+    for item in values:
+        if not isinstance(item, dict):
+            continue
+        fields = item.get("fields", item)
+        result.append({
+            "id": item.get("id", fields.get("System.Id", fields.get("id"))),
+            "title": fields.get("System.Title", fields.get("title", "")),
+            "type": fields.get("System.WorkItemType", fields.get("workItemType", "")),
+            "iteration": fields.get("System.IterationPath", fields.get("iterationPath", "")),
+            "area": fields.get("System.AreaPath", fields.get("areaPath", "")),
+            "parent": fields.get("System.Parent", fields.get("parent")),
+        })
+    return result
+
+
+def normalized_title(title):
+    text = unicodedata.normalize("NFKD", title or "").encode("ascii", "ignore").decode().lower()
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", text)).strip()
+
+
+def sprint_plan(config):
+    org, project, team = config["organization"], config["project"], config["team"]
+    if not org or not project or not team:
+        raise AppError("Preencha organização, projeto e equipe antes de carregar os dados.")
+    raw = run_az(["boards", "iteration", "team", "list", "--team", team, *context_args(config)])
+    iterations = raw if isinstance(raw, list) else raw.get("value", []) if isinstance(raw, dict) else []
+    parsed = []
+    for item in iterations:
+        start = parse_day(item.get("startDate") or item.get("start_date"))
+        finish = parse_day(item.get("finishDate") or item.get("finish_date"))
+        if not item.get("path") or not start:
+            continue
+        parsed.append({**item, "start": start, "finish": finish, "path": item["path"]})
+    parsed.sort(key=lambda it: it["start"])
+    today = date.today()
+    current = next((it for it in parsed if str(it.get("timeFrame", "")).lower() == "current"), None)
+    if current is None:
+        current = next((it for it in parsed if it["start"] <= today and (not it["finish"] or today <= it["finish"])), None)
+    if current is None:
+        raise AppError("Não foi possível identificar a Sprint corrente da equipe. Verifique as iterações e suas datas no Azure Boards.")
+    age_days = (today - current["start"]).days
+    if 0 <= age_days < int(config["early_sprint_days"]):
+        target = current
+        rule = f"Sprint corrente: começou há {age_days} dia(s), dentro do limite de {config['early_sprint_days']} dias."
+    else:
+        target = next((it for it in parsed if it["start"] > current["start"]), None)
+        if not target:
+            raise AppError("Não há Sprint seguinte cadastrada para esta equipe.")
+        rule = f"Sprint seguinte: a Sprint corrente começou há {age_days} dia(s), fora do limite de {config['early_sprint_days']} dias."
+    historical = [it for it in parsed if it["start"] < target["start"]][-int(config["history_sprints"]):]
+    if len(historical) < int(config["history_sprints"]):
+        raise AppError(f"Foram encontradas apenas {len(historical)} Sprint(s) anterior(es); são necessárias {config['history_sprints']}.")
+
+    return {
+        "target": {"name": target.get("name") or target["path"].split("\\")[-1], "path": target["path"], "start": target["start"].isoformat(), "finish": target["finish"].isoformat() if target["finish"] else None},
+        "history": [{"name": it.get("name") or it["path"].split("\\")[-1], "path": it["path"], "start": it["start"].isoformat(), "finish": it["finish"].isoformat() if it["finish"] else None} for it in historical],
+        "rule": rule,
+    }
+
+
+def make_wiql(config, paths):
+    def lit(value):
+        return "'" + value.replace("'", "''") + "'"
+    iteration = ", ".join(lit(path) for path in paths)
+    area = config["area"].replace("'", "''")
+    return ("SELECT [System.Id], [System.Title], [System.WorkItemType], [System.IterationPath], "
+            "[System.AreaPath], [System.Parent] FROM WorkItems WHERE "
+            f"[System.AreaPath] UNDER '{area}' AND [System.IterationPath] IN ({iteration}) "
+            "AND [System.WorkItemType] <> ''")
+
+
+def build_candidates(config, plan):
+    wiql = make_wiql(config, [it["path"] for it in plan["history"]])
+    raw = run_az(["boards", "query", "--wiql", wiql, *context_args(config)])
+    items = flatten_items(raw)
+    history_by_path = {it["path"]: it["name"] for it in plan["history"]}
+    selected_paths = set(history_by_path)
+    items = [item for item in items if item["iteration"] in selected_paths and item["title"]]
+    target_raw = run_az(["boards", "query", "--wiql", make_wiql(config, [plan["target"]["path"]]), *context_args(config)])
+    target_items = [item for item in flatten_items(target_raw) if item["title"]]
+    existing_pbis = {normalized_title(item["title"]) for item in target_items if item["type"] == config["pbi_type"]}
+    target_parent_by_id = {str(item["id"]): item for item in target_items if item["type"] == config["pbi_type"] and item["id"] is not None}
+    existing_tasks = set()
+    for item in target_items:
+        if item["type"] != config["task_type"]:
+            continue
+        parent = target_parent_by_id.get(str(item["parent"]))
+        if parent:
+            existing_tasks.add((normalized_title(parent["title"]), normalized_title(item["title"])))
+    parents_by_id = {str(it["id"]): it for it in items if it["type"] == config["pbi_type"] and it["id"] is not None}
+
+    pbi_sprints = defaultdict(set)
+    pbi_titles = {}
+    task_sprints = defaultdict(set)
+    task_titles = {}
+    task_parent_keys = {}
+    for item in items:
+        key = normalized_title(item["title"])
+        sprint = item["iteration"]
+        if item["type"] == config["pbi_type"]:
+            pbi_sprints[key].add(sprint)
+            pbi_titles.setdefault(key, item["title"])
+        elif item["type"] == config["task_type"]:
+            parent = parents_by_id.get(str(item["parent"]))
+            parent_key = normalized_title(parent["title"]) if parent else ""
+            if not parent_key:
+                continue
+            task_key = (parent_key, key)
+            task_sprints[task_key].add(sprint)
+            task_titles.setdefault(task_key, item["title"])
+            task_parent_keys[task_key] = parent_key
+
+    threshold = int(config["recurrence_threshold"])
+    qualifying_pbis = {key for key, sprints in pbi_sprints.items() if len(sprints) >= threshold}
+    candidates = []
+    for key in sorted(qualifying_pbis, key=lambda k: pbi_titles[k].casefold()):
+        if key in existing_pbis:
+            continue
+        candidates.append({"key": "pbi:" + key, "kind": "pbi", "title": pbi_titles[key], "type": config["pbi_type"], "occurrences": len(pbi_sprints[key]), "history_count": len(plan["history"]), "children": []})
+        parent = candidates[-1]
+        for (parent_key, task_key), sprints in sorted(task_sprints.items(), key=lambda pair: task_titles[pair[0]].casefold()):
+            if parent_key == key and len(sprints) >= threshold and (parent_key, task_key) not in existing_tasks:
+                parent["children"].append({"key": "task:" + parent_key + ":" + task_key, "kind": "task", "title": task_titles[(parent_key, task_key)], "type": config["task_type"], "occurrences": len(sprints), "history_count": len(plan["history"])})
+    return candidates, len(items)
+
+
+def create_selected(config, plan, selected):
+    candidates, _ = build_candidates(config, plan)
+    candidate_map = {}
+    for pbi in candidates:
+        candidate_map[pbi["key"]] = (pbi, None)
+        for task in pbi["children"]:
+            candidate_map[task["key"]] = (pbi, task)
+    chosen = set(selected)
+    unknown = chosen - set(candidate_map)
+    if unknown:
+        raise AppError("A lista de itens selecionados está desatualizada. Atualize as sugestões antes de criar.")
+    for pbi in candidates:
+        if any(task["key"] in chosen for task in pbi["children"]) and pbi["key"] not in chosen:
+            raise AppError(f"Selecione também o PBI pai “{pbi['title']}” para criar suas Tasks.")
+    outcome = []
+    created_pbis = {}
+    common = ["--org", config["organization"], "--project", config["project"], "--output", "json"]
+    for pbi in candidates:
+        pbi_id = None
+        if pbi["key"] in chosen:
+            try:
+                created = run_az(["boards", "work-item", "create", "--title", pbi["title"], "--type", pbi["type"], "--area", config["area"], "--iteration", plan["target"]["path"], *common])
+            except AppError as exc:
+                prior = ", ".join(f"#{row['id']} {row['title']}" for row in outcome) or "nenhum"
+                raise AppError(f"Falha ao criar o PBI “{pbi['title']}”: {exc}\nItens já criados nesta tentativa: {prior}.") from exc
+            pbi_id = str(created.get("id"))
+            created_pbis[pbi["key"]] = pbi_id
+            outcome.append({"title": pbi["title"], "type": pbi["type"], "id": pbi_id, "status": "criado"})
+        selected_children = [task for task in pbi["children"] if task["key"] in chosen]
+        for task in selected_children:
+            try:
+                created = run_az(["boards", "work-item", "create", "--title", task["title"], "--type", task["type"], "--area", config["area"], "--iteration", plan["target"]["path"], *common])
+            except AppError as exc:
+                prior = ", ".join(f"#{row['id']} {row['title']}" for row in outcome) or "nenhum"
+                raise AppError(f"Falha ao criar a Task “{task['title']}”: {exc}\nItens já criados nesta tentativa: {prior}.") from exc
+            task_id = str(created.get("id"))
+            try:
+                run_az(["boards", "work-item", "relation", "add", "--id", task_id, "--relation-type", "parent", "--target-id", pbi_id, "--org", config["organization"], "--output", "json"])
+            except AppError as exc:
+                raise AppError(f"A Task #{task_id} foi criada, mas não foi vinculada ao PBI #{pbi_id}: {exc}") from exc
+            outcome.append({"title": task["title"], "type": task["type"], "id": task_id, "parent_id": pbi_id, "status": "criado e vinculado"})
+    return outcome
+
+
+class Handler(BaseHTTPRequestHandler):
+    def send_json(self, data, status=200):
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def body_json(self):
+        size = int(self.headers.get("Content-Length", "0"))
+        if size > 1_000_000:
+            raise AppError("Requisição excede o tamanho permitido.")
+        return json.loads(self.rfile.read(size) or b"{}")
+
+    def do_GET(self):
+        path = urlparse(self.path).path
+        if path == "/api/status":
+            with AUTH_LOCK:
+                auth = AUTH_STATE.copy()
+            self.send_json({"az_available": az_available(), "config": load_config(), "auth": auth})
+        elif path == "/":
+            try:
+                body = (ROOT / "index.html").read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except OSError:
+                self.send_error(404)
+        else:
+            self.send_error(404)
+
+    def do_POST(self):
+        try:
+            data = self.body_json()
+            path = urlparse(self.path).path
+            if path == "/api/config":
+                self.send_json({"config": save_config(data)})
+            elif path == "/api/login":
+                save_config(data)
+                args = ["login", "--use-device-code"]
+                tenant = (data.get("tenant") or "").strip()
+                if tenant:
+                    args.extend(["--tenant", tenant])
+                args.append("--allow-no-subscriptions")
+                if not az_available():
+                    raise AppError("Azure CLI não encontrado. Instale o Azure CLI e reinicie a aplicação.")
+                with AUTH_LOCK:
+                    if AUTH_STATE["running"]:
+                        raise AppError("Já existe um login em andamento.")
+                    AUTH_STATE.update({"running": True, "output": "Iniciando login...", "success": None})
+                threading.Thread(target=run_login, args=(args,), daemon=True).start()
+                self.send_json({"message": "Login iniciado."})
+            elif path == "/api/plan":
+                config = save_config(data)
+                plan = sprint_plan(config)
+                candidates, item_count = build_candidates(config, plan)
+                self.send_json({"plan": plan, "candidates": candidates, "items_scanned": item_count, "config": config})
+            elif path == "/api/create":
+                config = save_config(data.get("config", {}))
+                plan = data.get("plan")
+                if not isinstance(plan, dict) or not plan.get("target") or not plan.get("history"):
+                    raise AppError("Gere o planejamento novamente antes de criar os itens.")
+                selected = data.get("selected", [])
+                if not selected:
+                    raise AppError("Selecione pelo menos um item para criar.")
+                self.send_json({"created": create_selected(config, plan, selected)})
+            else:
+                self.send_error(404)
+        except AppError as exc:
+            self.send_json({"error": str(exc)}, 400)
+        except (ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
+            self.send_json({"error": f"Dados inválidos: {exc}"}, 400)
+        except Exception as exc:  # Keep unexpected failures visible in the UI.
+            self.send_json({"error": f"Erro inesperado: {exc}"}, 500)
+
+    def log_message(self, fmt, *args):
+        print("[http] " + fmt % args)
+
+
+def main():
+    port = int(os.environ.get("AZURE_PLANNER_PORT", "8765"))
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    url = f"http://127.0.0.1:{port}"
+    print(f"Azure Sprint Planner disponível em {url} (Ctrl+C para encerrar)")
+    threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nEncerrando aplicação.")
+    finally:
+        server.server_close()
+
+
+def run_login(args):
+    try:
+        proc = subprocess.Popen(["az", *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+        lines = []
+        for line in proc.stdout:
+            lines.append(line.rstrip())
+            with AUTH_LOCK:
+                AUTH_STATE["output"] = "\n".join(lines)[-8000:]
+        code = proc.wait(timeout=300)
+        with AUTH_LOCK:
+            AUTH_STATE.update({"running": False, "success": code == 0, "output": "\n".join(lines)[-8000:] or ("Login concluído." if code == 0 else "Falha no login Azure.")})
+    except Exception as exc:
+        with AUTH_LOCK:
+            AUTH_STATE.update({"running": False, "success": False, "output": str(exc)})
+
+
+if __name__ == "__main__":
+    main()

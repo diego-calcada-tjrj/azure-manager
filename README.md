@@ -13,11 +13,10 @@ Instalação oficial do Azure CLI: <https://learn.microsoft.com/cli/azure/instal
 
 ## Primeiro uso
 
-1. Informe a URL da organização, o projeto e o nome da equipe do Azure Boards.
-2. Confirme o caminho `eproc\eproc\DIDEP` e o tipo de item de backlog do processo do projeto (`Product Backlog Item` ou `User Story`, por exemplo).
-3. Clique em **Entrar com Microsoft** e conclua a autenticação no navegador com o código exibido.
-4. Clique em **Carregar planejamento** para buscar a Sprint e o histórico.
-5. Revise os itens marcados e clique em **Criar itens selecionados**. A aplicação pede confirmação antes de gravar no Azure Boards.
+1. Em **Configurações**, informe a URL da organização, o projeto e o nome da equipe do Azure Boards.
+2. Confirme o caminho `eproc\eproc\DIDEP` e o tipo de item de backlog do processo do projeto (`Product Backlog Item` ou `User Story`, por exemplo); salve as configurações.
+3. Clique em **Entrar com Microsoft** para autenticar pelo Azure CLI.
+4. Use **Sprint atual** para consultar os itens da Sprint corrente ou **Criar novo planejamento** para ver a Sprint sugerida e a lista de itens recorrentes.
 
 O login usa `az login --allow-no-subscriptions`, permitindo que o Azure CLI escolha o fluxo interativo padrão. O parâmetro permite autenticar uma conta sem assinatura Azure; ele não substitui permissões no Azure DevOps. Se o login concluir e a extensão CLI aceitar a autenticação, as operações `az devops` usam a sessão Entra. Usuários convidados podem precisar autenticar por PAT conforme as limitações documentadas pelo Azure DevOps.
 
@@ -32,4 +31,4 @@ O login usa `az login --allow-no-subscriptions`, permitindo que o Azure CLI esco
 
 ## Observações
 
-O sistema só sugere itens que consegue associar a um PBI pai recorrente e só cria itens com tipo e área informados. A porta pode ser alterada definindo `AZURE_PLANNER_PORT` antes de iniciar.
+O sistema só sugere itens que consegue associar a um PBI pai recorrente. Nesta versão, as consultas são somente leitura: nenhum item é criado ou alterado no Azure Boards. A porta pode ser alterada definindo `AZURE_PLANNER_PORT` antes de iniciar.

@@ -1,75 +1,101 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
   <title>Azure Sprint Planner</title>
   <style>
     :root{color-scheme:light;--ink:#172b4d;--muted:#62738b;--line:#dce4ee;--blue:#1769aa;--pale:#eef6fd;--green:#18794e;--red:#b42318;--bg:#f4f7fb}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-    header{background:linear-gradient(120deg,#102b4e,#1769aa);color:white;padding:26px max(24px,calc((100vw - 1160px)/2));}
-    header h1{margin:0;font-size:25px;letter-spacing:-.3px}header p{margin:5px 0 0;color:#d5eaff}
-    main{max-width:1160px;margin:24px auto;padding:0 20px 48px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 2px 9px #1935530a}
-    h2{font-size:18px;margin:0 0 14px}h3{font-size:16px;margin:0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.grid .wide{grid-column:span 2}
-    label{display:block;color:#334a66;font-size:13px;font-weight:650;margin-bottom:5px}input{width:100%;border:1px solid #bdc9d8;border-radius:7px;padding:10px 11px;font:inherit;color:var(--ink);background:#fff}input:focus{outline:2px solid #9ac8ef;border-color:var(--blue)}
-    .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}button{border:0;border-radius:7px;padding:10px 15px;font:600 14px system-ui;cursor:pointer}.primary{background:var(--blue);color:white}.primary:hover{background:#10578e}.secondary{background:#eaf1f8;color:#1f4569}.danger{background:#16794e;color:#fff}.quiet{background:transparent;color:var(--blue);padding:7px}.status{font-size:13px;color:var(--muted)}.status.error{color:var(--red)}.status.ok{color:var(--green)}
-    .summary{display:grid;grid-template-columns:1fr 1fr;gap:12px}.summary>div{background:var(--pale);border-radius:8px;padding:13px}.summary strong{display:block}.summary small{color:var(--muted)}.notice{padding:10px 12px;background:#fff8e6;border-left:3px solid #d99b00;border-radius:3px;margin-top:12px;color:#624900;font-size:13px}
-    .pbi{border:1px solid var(--line);border-radius:9px;margin:12px 0;overflow:hidden}.pbi-head{display:flex;gap:10px;align-items:flex-start;padding:13px;background:#f8fafc}.pbi-head input,.task input{width:17px;height:17px;margin:3px 0 0;accent-color:var(--blue);flex:none}.title{font-weight:650}.meta{display:block;color:var(--muted);font-size:12px;margin-top:2px}.tasks{padding:4px 14px 11px 42px}.task{display:flex;gap:9px;padding:8px 0;border-bottom:1px solid #edf1f5}.task:last-child{border-bottom:0}.task .title{font-weight:500}.empty{color:var(--muted);text-align:center;padding:32px 16px}.footer-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.hidden{display:none!important}pre{white-space:pre-wrap;word-break:break-word;background:#f4f7fa;border-radius:6px;padding:10px;font:12px/1.5 ui-monospace,monospace;max-height:180px;overflow:auto}
-    @media(max-width:760px){.grid{grid-template-columns:1fr 1fr}.grid .wide{grid-column:span 2}.summary{grid-template-columns:1fr}header{padding:22px 20px}main{padding:0 13px 35px}.card{padding:16px}}
-    @media(max-width:470px){.grid{grid-template-columns:1fr}.grid .wide{grid-column:auto}}
+    .layout{min-height:100vh;display:grid;grid-template-columns:245px 1fr}.sidebar{background:#102b4e;color:#fff;padding:25px 14px}.brand{font-size:18px;font-weight:750;padding:0 12px 24px}.brand small{display:block;color:#b9cee4;font-size:12px;font-weight:400;margin-top:3px}
+    nav{display:grid;gap:5px}nav button{background:transparent;color:#d9e9f8;text-align:left;padding:11px 12px;border-radius:7px;font-size:14px;font-weight:550}nav button:hover,nav button.active{background:#21456c;color:#fff}
+    main{min-width:0;padding:28px clamp(18px,4vw,54px) 48px;max-width:1320px;width:100%;margin:0 auto}.page-heading{margin:0 0 20px}.page-heading h1{font-size:25px;margin:0;letter-spacing:-.3px}.page-heading p{margin:4px 0 0;color:var(--muted)}
+    .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 2px 9px #1935530a}h2{font-size:18px;margin:0 0 14px}
+    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.wide{grid-column:span 2}label{display:block;color:#334a66;font-size:13px;font-weight:650;margin-bottom:5px}input{width:100%;border:1px solid #bdc9d8;border-radius:7px;padding:10px 11px;font:inherit;color:var(--ink);background:#fff}input:focus{outline:2px solid #9ac8ef;border-color:var(--blue)}
+    .toolbar,.heading-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}button{border:0;border-radius:7px;padding:10px 15px;font:600 14px system-ui;cursor:pointer}.primary{background:var(--blue);color:#fff}.primary:hover{background:#10578e}.secondary{background:#eaf1f8;color:#1f4569}.quiet{background:transparent;color:var(--blue);padding:7px}.status{font-size:13px;color:var(--muted)}.status.error{color:var(--red)}.status.ok{color:var(--green)}
+    .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}.summary>div{background:var(--pale);border-radius:8px;padding:13px}.summary strong{display:block}.summary small{color:var(--muted)}.notice{padding:10px 12px;background:#fff8e6;border-left:3px solid #d99b00;border-radius:3px;color:#624900;font-size:13px}
+    .pbi{border:1px solid var(--line);border-radius:9px;margin:12px 0;overflow:hidden}.pbi-head{display:flex;gap:10px;align-items:flex-start;padding:13px;background:#f8fafc}.title{font-weight:650}.meta{display:block;color:var(--muted);font-size:12px;margin-top:2px}.tasks{padding:4px 14px 11px 42px}.task{display:flex;gap:9px;padding:8px 0;border-bottom:1px solid #edf1f5}.task:last-child{border-bottom:0}.task .title{font-weight:500}.empty{color:var(--muted);text-align:center;padding:32px 16px}.hidden{display:none!important}
+    .table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:700px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #e9eef4;vertical-align:top}th{font-size:12px;color:#52657d;background:#f8fafc}td{font-size:14px}.id{color:var(--muted);font-variant-numeric:tabular-nums}.helper{margin:0 0 15px;color:var(--muted);font-size:13px}pre{white-space:pre-wrap;word-break:break-word;background:#f4f7fa;border-radius:6px;padding:10px;font:12px/1.5 ui-monospace,monospace;max-height:180px;overflow:auto}
+    @media(max-width:850px){.layout{grid-template-columns:1fr}.sidebar{padding:14px 16px}.brand{padding:0 3px 11px}.brand small{display:inline;margin-left:7px}nav{grid-template-columns:repeat(3,1fr)}nav button{text-align:center;padding:9px 5px;font-size:13px}main{padding-top:20px}}
+    @media(max-width:620px){.grid{grid-template-columns:1fr 1fr}.wide{grid-column:span 2}.summary{grid-template-columns:1fr}main{padding-left:13px;padding-right:13px}.card{padding:16px}}
+    @media(max-width:430px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}nav{grid-template-columns:1fr}.sidebar{padding:12px}.brand{padding-bottom:8px}}
   </style>
 </head>
 <body>
-<header><h1>Azure Sprint Planner</h1><p>Planeje a próxima Sprint com base no histórico recorrente do Azure Boards.</p></header>
-<main>
-  <section class="card">
-    <h2>Conexão e parâmetros</h2>
-    <div class="grid">
-      <div class="wide"><label for="organization">Organização (URL)</label><input id="organization" placeholder="https://dev.azure.com/sua-organizacao"></div>
-      <div><label for="project">Projeto</label><input id="project" placeholder="Nome do projeto"></div>
-      <div><label for="team">Equipe</label><input id="team" placeholder="Nome da equipe"></div>
-      <div><label for="area">Area Path</label><input id="area"></div>
-      <div><label for="pbi_type">Tipo de PBI</label><input id="pbi_type" placeholder="Product Backlog Item"></div>
-      <div><label for="task_type">Tipo de Task</label><input id="task_type" placeholder="Task"></div>
-      <div><label for="history_sprints">Sprints no histórico</label><input id="history_sprints" type="number" min="1" max="12"></div>
-      <div><label for="recurrence_threshold">Ocorrências mínimas</label><input id="recurrence_threshold" type="number" min="1" max="12"></div>
-      <div><label for="early_sprint_days">Limite para usar a Sprint corrente (dias)</label><input id="early_sprint_days" type="number" min="0" max="30"></div>
-    </div>
-    <div class="toolbar">
-      <button class="secondary" id="login">Entrar com Microsoft</button>
-      <button class="primary" id="load">Carregar planejamento</button>
-      <span id="top-status" class="status"></span>
-    </div>
-    <div id="auth-box" class="hidden"><p class="status">Siga as instruções de login exibidas pelo Azure CLI:</p><pre id="auth-output"></pre></div>
-  </section>
-  <section id="plan-card" class="card hidden">
-    <h2>Resumo do planejamento</h2>
-    <div id="summary" class="summary"></div>
-    <div id="rule" class="notice"></div>
-  </section>
-  <section id="items-card" class="card hidden">
-    <div class="footer-actions"><div><h2 style="margin-bottom:2px">Itens sugeridos</h2><span id="items-info" class="status"></span></div><div><button id="select-all" class="quiet">Marcar todos</button><button id="select-none" class="quiet">Desmarcar todos</button></div></div>
-    <div id="candidates"></div>
-    <div class="toolbar"><button id="create" class="danger">Criar itens selecionados</button><span id="create-status" class="status"></span></div>
-  </section>
-  <section class="card"><span class="status">Os dados de configuração ficam salvos apenas neste diretório. A autenticação é gerenciada pelo Azure CLI instalado na máquina.</span></section>
-</main>
+<div class="layout">
+  <aside class="sidebar"><div class="brand">Azure Sprint Planner<small>Azure DevOps Boards</small></div>
+    <nav aria-label="Menu principal">
+      <button type="button" class="nav-item active" data-page="current">Sprint atual</button>
+      <button type="button" class="nav-item" data-page="planning">Criar novo planejamento</button>
+      <button type="button" class="nav-item" data-page="settings">Configurações</button>
+    </nav>
+  </aside>
+  <main>
+    <section id="page-current" class="page">
+      <div class="page-heading"><h1>Sprint atual</h1><p>Itens atribuídos à Sprint corrente da equipe e à área configurada.</p></div>
+      <div class="card"><div id="current-summary" class="summary hidden"></div>
+        <div class="heading-actions"><button id="load-current" class="primary">Atualizar itens</button><span id="current-status" class="status"></span></div>
+        <div id="current-items" class="table-wrap"></div>
+      </div>
+    </section>
+    <section id="page-planning" class="page hidden">
+      <div class="page-heading"><h1>Criar novo planejamento</h1><p>Prévia dos itens recorrentes que podem compor a Sprint sugerida.</p></div>
+      <div class="card"><p class="helper">Prévia somente para leitura. Esta tela não cria nem altera itens no Azure Boards.</p><div id="plan-summary" class="summary hidden"></div><div id="plan-rule" class="notice hidden"></div>
+        <div class="heading-actions"><button id="load-plan" class="primary">Carregar sugestões</button><span id="plan-status" class="status"></span></div>
+      </div>
+      <div id="suggestions-card" class="card hidden"><h2>Itens sugeridos</h2><p id="plan-info" class="helper"></p><div id="candidates"></div></div>
+    </section>
+    <section id="page-settings" class="page hidden">
+      <div class="page-heading"><h1>Configurações</h1><p>Conexão com Azure Boards, área e regra de recorrência.</p></div>
+      <div class="card"><h2>Conexão e parâmetros</h2>
+        <div class="grid">
+          <div class="wide"><label for="organization">Organização (URL)</label><input id="organization" placeholder="https://dev.azure.com/sua-organizacao"></div>
+          <div><label for="project">Projeto</label><input id="project" placeholder="Nome do projeto"></div>
+          <div><label for="team">Equipe</label><input id="team" placeholder="Nome da equipe"></div>
+          <div><label for="area">Area Path</label><input id="area"></div>
+          <div><label for="pbi_type">Tipo de PBI</label><input id="pbi_type" placeholder="Product Backlog Item"></div>
+          <div><label for="task_type">Tipo de Task</label><input id="task_type" placeholder="Task"></div>
+          <div><label for="history_sprints">Sprints no histórico</label><input id="history_sprints" type="number" min="1" max="12"></div>
+          <div><label for="recurrence_threshold">Ocorrências mínimas</label><input id="recurrence_threshold" type="number" min="1" max="12"></div>
+          <div><label for="early_sprint_days">Limite para usar a Sprint corrente (dias)</label><input id="early_sprint_days" type="number" min="0" max="30"></div>
+        </div>
+        <div class="toolbar"><button id="save-settings" class="primary">Salvar configurações</button><button id="login" class="secondary">Entrar com Microsoft</button><span id="settings-status" class="status"></span></div>
+        <div id="auth-box" class="hidden"><p class="status">Conclua a autenticação iniciada pelo Azure CLI:</p><pre id="auth-output"></pre></div>
+      </div>
+      <div class="card"><p class="helper" style="margin:0">A aplicação apenas consulta o Azure Boards. O planejamento nesta versão não cria nem altera itens.</p></div>
+    </section>
+  </main>
+</div>
 <script>
-const $=id=>document.getElementById(id);let currentPlan=null,currentCandidates=[];
-const fields=['organization','project','team','area','pbi_type','task_type','history_sprints','recurrence_threshold','early_sprint_days'];
+const $=id=>document.getElementById(id);const fields=['organization','project','team','area','pbi_type','task_type','history_sprints','recurrence_threshold','early_sprint_days'];let currentPlan=null;
 function config(){const c={};for(const f of fields)c[f]=$(f).value;for(const f of ['history_sprints','recurrence_threshold','early_sprint_days'])c[f]=Number(c[f]);return c}
 function setConfig(c){for(const f of fields)if(c[f]!==undefined)$(f).value=c[f]}
 async function api(path,data){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Falha na operação');return j}
 function status(el,msg,kind=''){el.textContent=msg;el.className='status '+kind}
-async function init(){try{const r=await fetch('/api/status');const j=await r.json();setConfig(j.config);if(!j.az_available)status($('top-status'),'Azure CLI não encontrado. Instale para conectar.','error');pollAuth()}catch(e){status($('top-status'),e.message,'error')}}
-async function pollAuth(){try{const r=await fetch('/api/status');const j=await r.json();if(j.auth){const a=j.auth;if(a.running||a.output){$('auth-box').classList.remove('hidden');$('auth-output').textContent=a.output||'';if(a.success===true)status($('top-status'),'Login concluído.','ok');else if(a.success===false)status($('top-status'),'Login não concluído. Veja a mensagem acima.','error');else status($('top-status'),'Aguardando autenticação...')}}}catch{}setTimeout(pollAuth,1600)}
-$('login').onclick=async()=>{try{status($('top-status'),'Iniciando login pelo Azure CLI...');await api('/api/login',config());status($('top-status'),'Conclua o login solicitado pelo Azure CLI.');$('auth-box').classList.remove('hidden')}catch(e){status($('top-status'),e.message,'error')}};
-$('load').onclick=async()=>{try{status($('top-status'),'Consultando Sprints e itens...');$('items-card').classList.add('hidden');await api('/api/config',config());const j=await api('/api/plan',config());setConfig(j.config);currentPlan=j.plan;currentCandidates=j.candidates;render(j);status($('top-status'),'Planejamento carregado.','ok')}catch(e){status($('top-status'),e.message,'error')}};
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function box(item,cls,checked=true){return `<input class="${cls}" type="checkbox" data-key="${esc(item.key)}" ${checked?'checked':''} aria-label="Selecionar ${esc(item.title)}">`}
-function render(j){const t=j.plan.target;const hist=j.plan.history;$('plan-card').classList.remove('hidden');$('items-card').classList.remove('hidden');$('summary').innerHTML=`<div><strong>Área</strong><small>${esc($('area').value)}</small></div><div><strong>Sprint de destino</strong><small>${esc(t.name)} · ${esc(t.start)}${t.finish?' até '+esc(t.finish):''}</small></div><div><strong>Histórico considerado</strong><small>${hist.map(x=>esc(x.name)).join(' · ')}</small></div><div><strong>Recorrência</strong><small>Pelo menos ${esc($('recurrence_threshold').value)} de ${esc($('history_sprints').value)} Sprint(s)</small></div>`;$('rule').textContent=j.plan.rule;$('items-info').textContent=`${j.candidates.length} PBI(s) sugerido(s); ${j.items_scanned} itens históricos lidos.`;if(!j.candidates.length){$('candidates').innerHTML='<div class="empty">Nenhum PBI atingiu o limite de recorrência. Ajuste os parâmetros e tente novamente.</div>';return}$('candidates').innerHTML=j.candidates.map(p=>`<article class="pbi"><div class="pbi-head">${box(p,'pbi-check')}<div><span class="title">${esc(p.title)}</span><span class="meta">${esc(p.type)} · presente em ${p.occurrences} de ${p.history_count} Sprints · ${p.children.length} Task(s) recorrente(s)</span></div></div>${p.children.length?`<div class="tasks">${p.children.map(t=>`<label class="task">${box(t,'task-check')}<span><span class="title">${esc(t.title)}</span><span class="meta">presente em ${t.occurrences} de ${t.history_count} Sprints</span></span></label>`).join('')}</div>`:''}</article>`).join('');document.querySelectorAll('.pbi-check').forEach(el=>el.onchange=()=>{if(!el.checked){const article=el.closest('.pbi');article.querySelectorAll('.task-check').forEach(t=>t.checked=false)}});document.querySelectorAll('.task-check').forEach(el=>el.onchange=()=>{if(el.checked)el.closest('.pbi').querySelector('.pbi-check').checked=true})}
-$('select-all').onclick=()=>document.querySelectorAll('#candidates input[type=checkbox]').forEach(x=>x.checked=true);$('select-none').onclick=()=>document.querySelectorAll('#candidates input[type=checkbox]').forEach(x=>x.checked=false);
-$('create').onclick=async()=>{const selected=[...document.querySelectorAll('#candidates input:checked')].map(x=>x.dataset.key);if(!selected.length){status($('create-status'),'Marque pelo menos um item.','error');return}if(!confirm(`Criar ${selected.length} item(ns) em ${currentPlan.target.name}? Essa ação grava dados no Azure Boards.`))return;try{$('create').disabled=true;status($('create-status'),'Criando itens e relações...');const j=await api('/api/create',{config:config(),plan:currentPlan,selected});status($('create-status'),`${j.created.length} item(ns) criado(s): ${j.created.map(x=>'#'+x.id).join(', ')}`,'ok')}catch(e){status($('create-status'),e.message,'error')}finally{$('create').disabled=false}};
+function showPage(name){document.querySelectorAll('.page').forEach(p=>{const active=p.id==='page-'+name;p.hidden=!active;p.classList.toggle('hidden',!active)});document.querySelectorAll('.nav-item').forEach(b=>{const active=b.dataset.page===name;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(name==='current')loadCurrent()}
+document.querySelector('nav').addEventListener('click',event=>{const button=event.target.closest('button[data-page]');if(button){event.preventDefault();showPage(button.dataset.page)}});
+async function init(){try{const r=await fetch('/api/status');const j=await r.json();setConfig(j.config);if(!j.az_available)status($('settings-status'),'Azure CLI não encontrado. Instale para conectar.','error');pollAuth();if(j.az_available&&j.config.organization&&j.config.project&&j.config.team)loadCurrent()}catch(e){status($('settings-status'),e.message,'error')}}
+async function pollAuth(){try{const r=await fetch('/api/status');const j=await r.json();if(j.auth){const a=j.auth;if(a.running||a.output){$('auth-box').classList.remove('hidden');$('auth-output').textContent=a.output||'';if(a.success===true)status($('settings-status'),'Login concluído.','ok');else if(a.success===false)status($('settings-status'),'Login não concluído. Veja a mensagem acima.','error');else status($('settings-status'),'Aguardando autenticação...')}}}catch{}setTimeout(pollAuth,1600)}
+ $('save-settings').onclick=async()=>{try{const j=await api('/api/config',config());setConfig(j.config);$('current-items').dataset.loaded='';status($('settings-status'),'Configurações salvas.','ok')}catch(e){status($('settings-status'),e.message,'error')}};
+$('login').onclick=async()=>{try{status($('settings-status'),'Iniciando login pelo Azure CLI...');await api('/api/login',config());status($('settings-status'),'Conclua o login solicitado pelo Azure CLI.');$('auth-box').classList.remove('hidden')}catch(e){status($('settings-status'),e.message,'error')}};
+async function loadCurrent(){if(!$('current-items').dataset.loaded){status($('current-status'),'Consultando Sprint atual...');try{const j=await api('/api/current',config());const s=j.sprint;$('current-summary').classList.remove('hidden');$('current-summary').innerHTML=`<div><strong>${esc(s.name)}</strong><small>${esc(s.start)}${s.finish?' até '+esc(s.finish):''}</small></div><div><strong>Área</strong><small>${esc(j.area)}</small></div><div><strong>Itens</strong><small>${j.items.length} work item(s)</small></div>`;renderCurrentItems(j.items);$('current-items').dataset.loaded='1';status($('current-status'),'Consulta concluída.','ok')}catch(e){status($('current-status'),e.message,'error')}}}
+function renderCurrentItems(items){if(!items.length){$('current-items').innerHTML='<div class="empty">Nenhum item encontrado para esta Sprint e área.</div>';return}$('current-items').innerHTML=`<table><thead><tr><th>ID</th><th>Tipo</th><th>Título</th><th>Estado</th><th>Atribuído a</th></tr></thead><tbody>${items.map(i=>`<tr><td class="id">${esc(i.id)}</td><td>${esc(i.type)}</td><td>${esc(i.title)}</td><td>${esc(i.state)}</td><td>${esc(i.assigned_to)}</td></tr>`).join('')}</tbody></table>`}
+$('load-current').onclick=()=>{$('current-items').dataset.loaded='';loadCurrent()};
+$('load-plan').onclick=async()=>{try{status($('plan-status'),'Consultando histórico e Sprints...');$('suggestions-card').classList.add('hidden');const j=await api('/api/plan',config());setConfig(j.config);currentPlan=j.plan;renderPlan(j);status($('plan-status'),'Prévia carregada. Nenhum item foi alterado.','ok')}catch(e){status($('plan-status'),e.message,'error')}};
+function renderPlan(j){
+  const t=j.plan.target, hist=j.plan.history;
+  $('plan-summary').classList.remove('hidden');
+  $('plan-rule').classList.remove('hidden');
+  $('suggestions-card').classList.remove('hidden');
+  $('plan-summary').innerHTML=`<div><strong>Área</strong><small>${esc($('area').value)}</small></div><div><strong>Sprint sugerida</strong><small>${esc(t.name)} · ${esc(t.start)}${t.finish?' até '+esc(t.finish):''}</small></div><div><strong>Histórico considerado</strong><small>${hist.map(x=>esc(x.name)).join(' · ')}</small></div>`;
+  $('plan-rule').textContent=j.plan.rule;
+  $('plan-info').textContent=`${j.candidates.length} PBI(s) sugerido(s); ${j.items_scanned} itens históricos lidos. Recorrência: pelo menos ${$('recurrence_threshold').value} de ${$('history_sprints').value} Sprint(s).`;
+  const cards=j.candidates.map(p=>{
+    const tasks=p.children.map(t=>`<div class="task"><span><span class="title">${esc(t.title)}</span><span class="meta">presente em ${t.occurrences} de ${t.history_count} Sprints</span></span></div>`).join('');
+    return `<article class="pbi"><div class="pbi-head"><div><span class="title">${esc(p.title)}</span><span class="meta">${esc(p.type)} · presente em ${p.occurrences} de ${p.history_count} Sprints · ${p.children.length} Task(s) recorrente(s)</span></div></div>${tasks?`<div class="tasks">${tasks}</div>`:''}</article>`;
+  }).join('');
+  $('candidates').innerHTML=cards||'<div class="empty">Nenhum item atingiu o limite configurado de recorrência.</div>';
+}
 init();
 </script>
 </body>

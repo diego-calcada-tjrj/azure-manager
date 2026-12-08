@@ -107,6 +107,9 @@ def flatten_items(raw):
         if not isinstance(item, dict):
             continue
         fields = item.get("fields", item)
+        assigned = fields.get("System.AssignedTo", fields.get("assignedTo", ""))
+        if isinstance(assigned, dict):
+            assigned = assigned.get("displayName") or assigned.get("uniqueName") or ""
         result.append({
             "id": item.get("id", fields.get("System.Id", fields.get("id"))),
             "title": fields.get("System.Title", fields.get("title", "")),
@@ -114,6 +117,8 @@ def flatten_items(raw):
             "iteration": fields.get("System.IterationPath", fields.get("iterationPath", "")),
             "area": fields.get("System.AreaPath", fields.get("areaPath", "")),
             "parent": fields.get("System.Parent", fields.get("parent")),
+            "state": fields.get("System.State", fields.get("state", "")),
+            "assigned_to": assigned,
         })
     return result
 
@@ -123,10 +128,10 @@ def normalized_title(title):
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", text)).strip()
 
 
-def sprint_plan(config):
+def team_iterations(config):
     org, project, team = config["organization"], config["project"], config["team"]
     if not org or not project or not team:
-        raise AppError("Preencha organização, projeto e equipe antes de carregar os dados.")
+        raise AppError("Preencha organização, projeto e equipe nas Configurações antes de consultar os dados.")
     raw = run_az(["boards", "iteration", "team", "list", "--team", team, *context_args(config)])
     iterations = raw if isinstance(raw, list) else raw.get("value", []) if isinstance(raw, dict) else []
     parsed = []
@@ -143,6 +148,25 @@ def sprint_plan(config):
         current = next((it for it in parsed if it["start"] <= today and (not it["finish"] or today <= it["finish"])), None)
     if current is None:
         raise AppError("Não foi possível identificar a Sprint corrente da equipe. Verifique as iterações e suas datas no Azure Boards.")
+    return parsed, current
+
+
+def sprint_view(item):
+    return {"name": item.get("name") or item["path"].split("\\")[-1], "path": item["path"], "start": item["start"].isoformat(), "finish": item["finish"].isoformat() if item["finish"] else None}
+
+
+def current_sprint_items(config):
+    _, current = team_iterations(config)
+    wiql = make_wiql(config, [current["path"]])
+    raw = run_az(["boards", "query", "--wiql", wiql, *context_args(config)])
+    items = [item for item in flatten_items(raw) if item["title"]]
+    items.sort(key=lambda item: (item["type"] == config["task_type"], item["type"].casefold(), item["title"].casefold()))
+    return {"sprint": sprint_view(current), "items": items}
+
+
+def sprint_plan(config):
+    parsed, current = team_iterations(config)
+    today = date.today()
     age_days = (today - current["start"]).days
     if 0 <= age_days < int(config["early_sprint_days"]):
         target = current
@@ -156,11 +180,7 @@ def sprint_plan(config):
     if len(historical) < int(config["history_sprints"]):
         raise AppError(f"Foram encontradas apenas {len(historical)} Sprint(s) anterior(es); são necessárias {config['history_sprints']}.")
 
-    return {
-        "target": {"name": target.get("name") or target["path"].split("\\")[-1], "path": target["path"], "start": target["start"].isoformat(), "finish": target["finish"].isoformat() if target["finish"] else None},
-        "history": [{"name": it.get("name") or it["path"].split("\\")[-1], "path": it["path"], "start": it["start"].isoformat(), "finish": it["finish"].isoformat() if it["finish"] else None} for it in historical],
-        "rule": rule,
-    }
+    return {"target": sprint_view(target), "history": [sprint_view(it) for it in historical], "rule": rule}
 
 
 def make_wiql(config, paths):
@@ -169,7 +189,7 @@ def make_wiql(config, paths):
     iteration = ", ".join(lit(path) for path in paths)
     area = config["area"].replace("'", "''")
     return ("SELECT [System.Id], [System.Title], [System.WorkItemType], [System.IterationPath], "
-            "[System.AreaPath], [System.Parent] FROM WorkItems WHERE "
+            "[System.AreaPath], [System.Parent], [System.State], [System.AssignedTo] FROM WorkItems WHERE "
             f"[System.AreaPath] UNDER '{area}' AND [System.IterationPath] IN ({iteration}) "
             "AND [System.WorkItemType] <> ''")
 
@@ -229,50 +249,6 @@ def build_candidates(config, plan):
     return candidates, len(items)
 
 
-def create_selected(config, plan, selected):
-    candidates, _ = build_candidates(config, plan)
-    candidate_map = {}
-    for pbi in candidates:
-        candidate_map[pbi["key"]] = (pbi, None)
-        for task in pbi["children"]:
-            candidate_map[task["key"]] = (pbi, task)
-    chosen = set(selected)
-    unknown = chosen - set(candidate_map)
-    if unknown:
-        raise AppError("A lista de itens selecionados está desatualizada. Atualize as sugestões antes de criar.")
-    for pbi in candidates:
-        if any(task["key"] in chosen for task in pbi["children"]) and pbi["key"] not in chosen:
-            raise AppError(f"Selecione também o PBI pai “{pbi['title']}” para criar suas Tasks.")
-    outcome = []
-    created_pbis = {}
-    common = ["--org", config["organization"], "--project", config["project"], "--output", "json"]
-    for pbi in candidates:
-        pbi_id = None
-        if pbi["key"] in chosen:
-            try:
-                created = run_az(["boards", "work-item", "create", "--title", pbi["title"], "--type", pbi["type"], "--area", config["area"], "--iteration", plan["target"]["path"], *common])
-            except AppError as exc:
-                prior = ", ".join(f"#{row['id']} {row['title']}" for row in outcome) or "nenhum"
-                raise AppError(f"Falha ao criar o PBI “{pbi['title']}”: {exc}\nItens já criados nesta tentativa: {prior}.") from exc
-            pbi_id = str(created.get("id"))
-            created_pbis[pbi["key"]] = pbi_id
-            outcome.append({"title": pbi["title"], "type": pbi["type"], "id": pbi_id, "status": "criado"})
-        selected_children = [task for task in pbi["children"] if task["key"] in chosen]
-        for task in selected_children:
-            try:
-                created = run_az(["boards", "work-item", "create", "--title", task["title"], "--type", task["type"], "--area", config["area"], "--iteration", plan["target"]["path"], *common])
-            except AppError as exc:
-                prior = ", ".join(f"#{row['id']} {row['title']}" for row in outcome) or "nenhum"
-                raise AppError(f"Falha ao criar a Task “{task['title']}”: {exc}\nItens já criados nesta tentativa: {prior}.") from exc
-            task_id = str(created.get("id"))
-            try:
-                run_az(["boards", "work-item", "relation", "add", "--id", task_id, "--relation-type", "parent", "--target-id", pbi_id, "--org", config["organization"], "--output", "json"])
-            except AppError as exc:
-                raise AppError(f"A Task #{task_id} foi criada, mas não foi vinculada ao PBI #{pbi_id}: {exc}") from exc
-            outcome.append({"title": task["title"], "type": task["type"], "id": task_id, "parent_id": pbi_id, "status": "criado e vinculado"})
-    return outcome
-
-
 class Handler(BaseHTTPRequestHandler):
     def send_json(self, data, status=200):
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
@@ -301,6 +277,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(body)
             except OSError:
@@ -330,15 +307,9 @@ class Handler(BaseHTTPRequestHandler):
                 plan = sprint_plan(config)
                 candidates, item_count = build_candidates(config, plan)
                 self.send_json({"plan": plan, "candidates": candidates, "items_scanned": item_count, "config": config})
-            elif path == "/api/create":
-                config = save_config(data.get("config", {}))
-                plan = data.get("plan")
-                if not isinstance(plan, dict) or not plan.get("target") or not plan.get("history"):
-                    raise AppError("Gere o planejamento novamente antes de criar os itens.")
-                selected = data.get("selected", [])
-                if not selected:
-                    raise AppError("Selecione pelo menos um item para criar.")
-                self.send_json({"created": create_selected(config, plan, selected)})
+            elif path == "/api/current":
+                config = save_config(data)
+                self.send_json({**current_sprint_items(config), "area": config["area"]})
             else:
                 self.send_error(404)
         except AppError as exc:

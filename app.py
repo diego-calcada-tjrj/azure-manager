@@ -34,6 +34,10 @@ DEFAULT_CONFIG = {
 CONFIG_LOCK = threading.Lock()
 AUTH_LOCK = threading.Lock()
 AUTH_STATE = {"running": False, "output": "", "success": None}
+COMMAND_LOG_LOCK = threading.Lock()
+COMMAND_LOG = []
+COMMAND_LOG_LIMIT = 200
+COMMAND_LOG_ID = 0
 
 
 class AppError(Exception):
@@ -62,6 +66,51 @@ def az_available():
     return shutil.which("az") is not None
 
 
+def display_command(args):
+    """Return a useful command preview without organization or query contents."""
+    safe = []
+    redact_next = None
+    for arg in args:
+        if redact_next:
+            safe.append(redact_next)
+            redact_next = None
+            continue
+        if arg in ("--org", "--project", "--team"):
+            safe.append(arg)
+            redact_next = "<redigido>"
+        elif arg == "--wiql":
+            safe.append(arg)
+            redact_next = "<consulta WIQL>"
+        else:
+            safe.append(str(arg))
+    return "az " + " ".join(safe)
+
+
+def command_started(args):
+    global COMMAND_LOG_ID
+    with COMMAND_LOG_LOCK:
+        COMMAND_LOG_ID += 1
+        entry = {
+            "id": COMMAND_LOG_ID,
+            "timestamp": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "command": display_command(args),
+            "status": "running",
+            "duration_ms": None,
+            "result": "Em execução",
+        }
+        COMMAND_LOG.append(entry)
+        del COMMAND_LOG[:-COMMAND_LOG_LIMIT]
+        return entry["id"]
+
+
+def command_finished(entry_id, status, result, started_at):
+    duration = round((datetime.now().timestamp() - started_at) * 1000)
+    with COMMAND_LOG_LOCK:
+        entry = next((item for item in COMMAND_LOG if item["id"] == entry_id), None)
+        if entry:
+            entry.update({"status": status, "duration_ms": duration, "result": result})
+
+
 def connection_status(config):
     if not az_available():
         return {"state": "cli_missing", "detail": "Instale o Azure CLI neste ambiente para acessar o Azure Boards."}
@@ -88,18 +137,27 @@ def run_az(args, timeout=120):
     if not az_available():
         raise AppError("Azure CLI não encontrado. Instale o Azure CLI e reinicie a aplicação.")
     command = ["az", *args]
+    started_at = datetime.now().timestamp()
+    log_id = command_started(args)
     try:
         proc = subprocess.run(command, text=True, capture_output=True, timeout=timeout, check=False)
     except subprocess.TimeoutExpired as exc:
+        command_finished(log_id, "error", "Tempo limite excedido", started_at)
         raise AppError("O Azure CLI excedeu o tempo limite. Tente novamente.") from exc
+    except Exception as exc:
+        command_finished(log_id, "error", f"Falha ao iniciar: {type(exc).__name__}", started_at)
+        raise
     if proc.returncode:
+        command_finished(log_id, "error", f"Finalizado com código {proc.returncode}", started_at)
         msg = (proc.stderr or proc.stdout).strip()
         if "az login" in msg.lower() or "not logged" in msg.lower() or "authentication" in msg.lower():
             msg = "Sessão do Azure CLI ausente ou expirada. Use o botão Entrar com Microsoft.\n" + msg
         raise AppError(msg[-3500:] or "O Azure CLI retornou um erro.")
+    command_finished(log_id, "success", f"Concluído com código {proc.returncode}", started_at)
     try:
         return json.loads(proc.stdout) if proc.stdout.strip() else None
     except json.JSONDecodeError as exc:
+        command_finished(log_id, "error", "Resposta JSON inválida", started_at)
         raise AppError("Resposta inesperada do Azure CLI: " + proc.stdout[:500]) from exc
 
 
@@ -289,7 +347,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
-        if path == "/api/status":
+        if path == "/api/commands":
+            with COMMAND_LOG_LOCK:
+                entries = [dict(entry) for entry in COMMAND_LOG]
+            self.send_json({"commands": entries})
+        elif path == "/api/status":
             with AUTH_LOCK:
                 auth = AUTH_STATE.copy()
             self.send_json({"az_available": az_available(), "config": load_config(), "auth": auth})
@@ -311,7 +373,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             data = self.body_json()
             path = urlparse(self.path).path
-            if path == "/api/config":
+            if path == "/api/commands/clear":
+                with COMMAND_LOG_LOCK:
+                    COMMAND_LOG.clear()
+                self.send_json({"cleared": True})
+            elif path == "/api/config":
                 self.send_json({"config": save_config(data)})
             elif path == "/api/connection":
                 self.send_json(connection_status(data))
@@ -362,6 +428,8 @@ def main():
 
 
 def run_login(args):
+    started_at = datetime.now().timestamp()
+    log_id = command_started(args)
     try:
         proc = subprocess.Popen(["az", *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
         lines = []
@@ -370,9 +438,11 @@ def run_login(args):
             with AUTH_LOCK:
                 AUTH_STATE["output"] = "\n".join(lines)[-8000:]
         code = proc.wait(timeout=300)
+        command_finished(log_id, "success" if code == 0 else "error", f"Finalizado com código {code}", started_at)
         with AUTH_LOCK:
             AUTH_STATE.update({"running": False, "success": code == 0, "output": "\n".join(lines)[-8000:] or ("Login concluído." if code == 0 else "Falha no login Azure.")})
     except Exception as exc:
+        command_finished(log_id, "error", f"Falha: {type(exc).__name__}", started_at)
         with AUTH_LOCK:
             AUTH_STATE.update({"running": False, "success": False, "output": str(exc)})
 

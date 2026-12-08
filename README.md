@@ -1,6 +1,6 @@
 # Azure Sprint Planner
 
-Aplicação local para sugerir PBI's e Tasks recorrentes no Azure Boards e criar os itens selecionados em uma Sprint.
+Aplicação local para consultar o Azure Boards e sugerir PBI's e Tasks recorrentes para uma Sprint.
 
 ## Iniciar
 
@@ -15,10 +15,10 @@ Instalação oficial do Azure CLI: <https://learn.microsoft.com/cli/azure/instal
 
 1. Em **Configurações**, informe a URL da organização, o projeto e o nome da equipe do Azure Boards.
 2. Confirme o caminho `eproc\eproc\DIDEP` e o tipo de item de backlog do processo do projeto (`Product Backlog Item` ou `User Story`, por exemplo); salve as configurações.
-3. Clique em **Entrar com Microsoft** para autenticar pelo Azure CLI.
+3. A faixa de conexão, visível em todas as telas, indica se o acesso está válido. Se necessário, clique em **Entrar com Microsoft** para autenticar pelo Azure CLI.
 4. Use **Sprint atual** para consultar os itens da Sprint corrente ou **Criar novo planejamento** para ver a Sprint sugerida e a lista de itens recorrentes.
 
-O login usa `az login --allow-no-subscriptions`, permitindo que o Azure CLI escolha o fluxo interativo padrão. O parâmetro permite autenticar uma conta sem assinatura Azure; ele não substitui permissões no Azure DevOps. Se o login concluir e a extensão CLI aceitar a autenticação, as operações `az devops` usam a sessão Entra. Usuários convidados podem precisar autenticar por PAT conforme as limitações documentadas pelo Azure DevOps.
+O login usa `az login --allow-no-subscriptions`, permitindo que o Azure CLI escolha o fluxo interativo padrão. O parâmetro permite autenticar uma conta sem assinatura Azure; ele não substitui permissões no Azure DevOps. A faixa testa o acesso listando as iterações da equipe, diferenciando login necessário de falta de permissão. O Azure CLI mantém a sessão para reutilização entre consultas.
 
 ## Regras
 
@@ -26,7 +26,7 @@ O login usa `az login --allow-no-subscriptions`, permitindo que o Azure CLI esco
 - O histórico inclui a quantidade configurada de iterações anteriores à Sprint de destino.
 - Um PBI é sugerido quando aparece em pelo menos o limite de recorrência configurado. O mesmo vale para Tasks, agrupadas pelo PBI pai.
 - Títulos são comparados sem diferença entre maiúsculas/minúsculas, acentos e pontuação.
-- Tasks são criadas somente junto com o PBI pai selecionado e são vinculadas a ele após a criação.
+- Tasks recorrentes aparecem agrupadas sob o respectivo PBI pai.
 - Configuração de organização, projeto, equipe e recorrência fica em `config.json` nesta pasta. O arquivo é ignorado pelo Git.
 
 ## Observações

@@ -12,6 +12,7 @@
     .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 2px 9px #1935530a}h2{font-size:18px;margin:0 0 14px}
     .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.wide{grid-column:span 2}label{display:block;color:#334a66;font-size:13px;font-weight:650;margin-bottom:5px}input{width:100%;border:1px solid #bdc9d8;border-radius:7px;padding:10px 11px;font:inherit;color:var(--ink);background:#fff}input:focus{outline:2px solid #9ac8ef;border-color:var(--blue)}
     .toolbar,.heading-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}button{border:0;border-radius:7px;padding:10px 15px;font:600 14px system-ui;cursor:pointer}.primary{background:var(--blue);color:#fff}.primary:hover{background:#10578e}.secondary{background:#eaf1f8;color:#1f4569}.quiet{background:transparent;color:var(--blue);padding:7px}.status{font-size:13px;color:var(--muted)}.status.error{color:var(--red)}.status.ok{color:var(--green)}
+    .connection-bar{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 20px;box-shadow:0 2px 9px #1935530a}.connection-dot{width:11px;height:11px;border-radius:50%;background:#8795a8;flex:none}.connection-copy{display:flex;flex:1;min-width:0;flex-direction:column}.connection-copy strong{font-size:14px}.connection-copy small{color:var(--muted);font-size:12px}.connection-bar[data-state="connected"] .connection-dot{background:#218653}.connection-bar[data-state="checking"] .connection-dot,.connection-bar[data-state="auth_pending"] .connection-dot{background:#d99b00;animation:pulse 1.3s ease-in-out infinite}.connection-bar[data-state="login_required"] .connection-dot,.connection-bar[data-state="login_blocked"] .connection-dot,.connection-bar[data-state="permission_denied"] .connection-dot,.connection-bar[data-state="cli_missing"] .connection-dot,.connection-bar[data-state="auth_failed"] .connection-dot{background:#c43d3d}.connection-bar[data-state="connected"]{border-color:#bfdfcc}.connection-bar[data-state="login_required"],.connection-bar[data-state="login_blocked"],.connection-bar[data-state="permission_denied"],.connection-bar[data-state="cli_missing"],.connection-bar[data-state="auth_failed"]{border-color:#efc4c4}.connection-bar button{padding:8px 11px;white-space:nowrap}.connection-bar button:disabled{opacity:.6;cursor:wait}@keyframes pulse{50%{opacity:.4}}
     .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}.summary>div{background:var(--pale);border-radius:8px;padding:13px}.summary strong{display:block}.summary small{color:var(--muted)}.notice{padding:10px 12px;background:#fff8e6;border-left:3px solid #d99b00;border-radius:3px;color:#624900;font-size:13px}
     .pbi{border:1px solid var(--line);border-radius:9px;margin:12px 0;overflow:hidden}.pbi-head{display:flex;gap:10px;align-items:flex-start;padding:13px;background:#f8fafc}.title{font-weight:650}.meta{display:block;color:var(--muted);font-size:12px;margin-top:2px}.tasks{padding:4px 14px 11px 42px}.task{display:flex;gap:9px;padding:8px 0;border-bottom:1px solid #edf1f5}.task:last-child{border-bottom:0}.task .title{font-weight:500}.empty{color:var(--muted);text-align:center;padding:32px 16px}.hidden{display:none!important}
     .table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:700px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #e9eef4;vertical-align:top}th{font-size:12px;color:#52657d;background:#f8fafc}td{font-size:14px}.id{color:var(--muted);font-variant-numeric:tabular-nums}.helper{margin:0 0 15px;color:var(--muted);font-size:13px}pre{white-space:pre-wrap;word-break:break-word;background:#f4f7fa;border-radius:6px;padding:10px;font:12px/1.5 ui-monospace,monospace;max-height:180px;overflow:auto}
@@ -30,6 +31,11 @@
     </nav>
   </aside>
   <main>
+    <div id="connection-bar" class="connection-bar" data-state="checking" role="status" aria-live="polite">
+      <span class="connection-dot" aria-hidden="true"></span>
+      <span class="connection-copy"><strong id="connection-title">Verificando acesso…</strong><small id="connection-detail">Validando sua sessão do Azure CLI e o acesso à equipe.</small></span>
+      <button id="connection-action" type="button" class="quiet">Aguarde</button>
+    </div>
     <section id="page-current" class="page">
       <div class="page-heading"><h1>Sprint atual</h1><p>Itens atribuídos à Sprint corrente da equipe e à área configurada.</p></div>
       <div class="card"><div id="current-summary" class="summary hidden"></div>
@@ -59,14 +65,14 @@
           <div><label for="early_sprint_days">Limite para usar a Sprint corrente (dias)</label><input id="early_sprint_days" type="number" min="0" max="30"></div>
         </div>
         <div class="toolbar"><button id="save-settings" class="primary">Salvar configurações</button><button id="login" class="secondary">Entrar com Microsoft</button><span id="settings-status" class="status"></span></div>
-        <div id="auth-box" class="hidden"><p class="status">Conclua a autenticação iniciada pelo Azure CLI:</p><pre id="auth-output"></pre></div>
+        <div id="auth-box" class="hidden"><p class="status">O Azure CLI tenta abrir o navegador padrão. Se isso não ocorrer, confira aqui a saída do login:</p><pre id="auth-output"></pre></div>
       </div>
       <div class="card"><p class="helper" style="margin:0">A aplicação apenas consulta o Azure Boards. O planejamento nesta versão não cria nem altera itens.</p></div>
     </section>
   </main>
 </div>
 <script>
-const $=id=>document.getElementById(id);const fields=['organization','project','team','area','pbi_type','task_type','history_sprints','recurrence_threshold','early_sprint_days'];let currentPlan=null;
+const $=id=>document.getElementById(id);const fields=['organization','project','team','area','pbi_type','task_type','history_sprints','recurrence_threshold','early_sprint_days'];let currentPlan=null,loginPending=false,loginStartedInThisPage=false,authResultHandled=false,connectionRequest=0,connectionTimer=null;
 function config(){const c={};for(const f of fields)c[f]=$(f).value;for(const f of ['history_sprints','recurrence_threshold','early_sprint_days'])c[f]=Number(c[f]);return c}
 function setConfig(c){for(const f of fields)if(c[f]!==undefined)$(f).value=c[f]}
 async function api(path,data){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Falha na operação');return j}
@@ -74,14 +80,53 @@ function status(el,msg,kind=''){el.textContent=msg;el.className='status '+kind}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showPage(name){document.querySelectorAll('.page').forEach(p=>{const active=p.id==='page-'+name;p.hidden=!active;p.classList.toggle('hidden',!active)});document.querySelectorAll('.nav-item').forEach(b=>{const active=b.dataset.page===name;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(name==='current')loadCurrent()}
 document.querySelector('nav').addEventListener('click',event=>{const button=event.target.closest('button[data-page]');if(button){event.preventDefault();showPage(button.dataset.page)}});
-async function init(){try{const r=await fetch('/api/status');const j=await r.json();setConfig(j.config);if(!j.az_available)status($('settings-status'),'Azure CLI não encontrado. Instale para conectar.','error');pollAuth();if(j.az_available&&j.config.organization&&j.config.project&&j.config.team)loadCurrent()}catch(e){status($('settings-status'),e.message,'error')}}
-async function pollAuth(){try{const r=await fetch('/api/status');const j=await r.json();if(j.auth){const a=j.auth;if(a.running||a.output){$('auth-box').classList.remove('hidden');$('auth-output').textContent=a.output||'';if(a.success===true)status($('settings-status'),'Login concluído.','ok');else if(a.success===false)status($('settings-status'),'Login não concluído. Veja a mensagem acima.','error');else status($('settings-status'),'Aguardando autenticação...')}}}catch{}setTimeout(pollAuth,1600)}
- $('save-settings').onclick=async()=>{try{const j=await api('/api/config',config());setConfig(j.config);$('current-items').dataset.loaded='';status($('settings-status'),'Configurações salvas.','ok')}catch(e){status($('settings-status'),e.message,'error')}};
-$('login').onclick=async()=>{try{status($('settings-status'),'Iniciando login pelo Azure CLI...');await api('/api/login',config());status($('settings-status'),'Conclua o login solicitado pelo Azure CLI.');$('auth-box').classList.remove('hidden')}catch(e){status($('settings-status'),e.message,'error')}};
-async function loadCurrent(){if(!$('current-items').dataset.loaded){status($('current-status'),'Consultando Sprint atual...');try{const j=await api('/api/current',config());const s=j.sprint;$('current-summary').classList.remove('hidden');$('current-summary').innerHTML=`<div><strong>${esc(s.name)}</strong><small>${esc(s.start)}${s.finish?' até '+esc(s.finish):''}</small></div><div><strong>Área</strong><small>${esc(j.area)}</small></div><div><strong>Itens</strong><small>${j.items.length} work item(s)</small></div>`;renderCurrentItems(j.items);$('current-items').dataset.loaded='1';status($('current-status'),'Consulta concluída.','ok')}catch(e){status($('current-status'),e.message,'error')}}}
+function paintConnection(state,detail){
+  const bar=$('connection-bar'),title=$('connection-title'),button=$('connection-action');
+  const labels={connected:'Conectado ao Azure Boards',checking:'Verificando acesso…',auth_pending:'Login em andamento…',configure:'Configuração pendente',cli_missing:'Azure CLI não encontrado',login_required:'Login necessário',login_blocked:'Login bloqueado pela organização',permission_denied:'Sem acesso ao projeto ou equipe',auth_failed:'Não foi possível concluir o login',error:'Não foi possível verificar o acesso'};
+  const actions={connected:['Verificar agora','check'],checking:['Verificando…','disabled'],auth_pending:['Aguardando login…','disabled'],configure:['Configurar','settings'],cli_missing:['Ver instruções','settings'],login_required:['Entrar com Microsoft','login'],login_blocked:['Ver detalhes','settings'],permission_denied:['Ver configurações','settings'],auth_failed:['Ver detalhes','settings'],error:['Tentar novamente','check']};
+  bar.dataset.state=state;title.textContent=labels[state]||'Estado da conexão';$('connection-detail').textContent=detail||'';
+  button.textContent=actions[state][0];button.dataset.action=actions[state][1];button.disabled=actions[state][1]==='disabled';
+}
+function scheduleConnectionCheck(){clearTimeout(connectionTimer);connectionTimer=setTimeout(()=>{if(document.visibilityState==='visible')checkConnection();else scheduleConnectionCheck()},60000)}
+async function checkConnection(values=config()){
+  if(loginPending){paintConnection('auth_pending','Conclua o login iniciado pelo Azure CLI.');return}
+  const request=++connectionRequest;clearTimeout(connectionTimer);
+  paintConnection('checking','Validando a sessão e o acesso às iterações da equipe.');
+  try{const result=await api('/api/connection',values);if(request!==connectionRequest)return;paintConnection(result.state,result.detail);scheduleConnectionCheck()}
+  catch(e){if(request!==connectionRequest)return;paintConnection('error',e.message);scheduleConnectionCheck()}
+}
+async function startLogin(){
+  loginPending=true;loginStartedInThisPage=true;authResultHandled=false;showPage('settings');$('auth-box').classList.remove('hidden');$('auth-output').textContent='Aguardando o Azure CLI iniciar a autenticação...';paintConnection('auth_pending','Conclua o login iniciado pelo Azure CLI.');status($('settings-status'),'Iniciando login pelo Azure CLI...');
+  try{await api('/api/login',config());status($('settings-status'),'Conclua a autenticação solicitada pelo Azure CLI.');$('auth-box').classList.remove('hidden')}
+  catch(e){loginPending=false;paintConnection('error',e.message);status($('settings-status'),e.message,'error')}
+}
+async function init(){
+  try{const r=await fetch('/api/status');const j=await r.json();setConfig(j.config);pollAuth();
+    if(!j.az_available)paintConnection('cli_missing','Instale o Azure CLI neste ambiente para acessar o Azure Boards.');
+    else if(!j.config.organization||!j.config.project||!j.config.team)paintConnection('configure','Informe organização, projeto e equipe em Configurações.');
+    else checkConnection(j.config);
+    if(j.az_available&&j.config.organization&&j.config.project&&j.config.team)loadCurrent();
+  }catch(e){paintConnection('error',e.message)}
+}
+async function pollAuth(){
+  try{const r=await fetch('/api/status');const j=await r.json();const a=j.auth;
+    if(loginStartedInThisPage&&a&&(a.running||a.output)){$('auth-box').classList.remove('hidden');$('auth-output').textContent=a.output||'';status($('settings-status'),a.running?'Aguardando autenticação...':a.success?'Login concluído.':'Login não concluído. Veja a mensagem acima.',a.running?'':a.success?'ok':'error')}
+    if(loginPending&&a&&!a.running&&a.success!==null&&!authResultHandled){
+      authResultHandled=true;loginPending=false;
+      if(a.success){status($('settings-status'),'Login concluído. Validando acesso ao Boards...','ok');checkConnection(config())}
+      else if((a.output||'').includes('53003')){paintConnection('login_blocked','A política de acesso da organização bloqueou o login. Veja os detalhes em Configurações.');status($('settings-status'),'Login bloqueado pela política de acesso.','error')}
+      else{paintConnection('auth_failed','Consulte os detalhes do Azure CLI em Configurações e tente novamente.');status($('settings-status'),'Login não concluído. Veja a mensagem acima.','error')}
+    }
+  }catch{}setTimeout(pollAuth,1600)
+}
+$('connection-action').onclick=()=>{const action=$('connection-action').dataset.action;if(action==='login')startLogin();else if(action==='settings')showPage('settings');else checkConnection()};
+$('save-settings').onclick=async()=>{try{const j=await api('/api/config',config());setConfig(j.config);$('current-items').dataset.loaded='';status($('settings-status'),'Configurações salvas.','ok');checkConnection(j.config)}catch(e){status($('settings-status'),e.message,'error')}};
+$('login').onclick=()=>startLogin();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkConnection()});
+async function loadCurrent(){if(!$('current-items').dataset.loaded){status($('current-status'),'Consultando Sprint atual...');try{const j=await api('/api/current',config());const s=j.sprint;$('current-summary').classList.remove('hidden');$('current-summary').innerHTML=`<div><strong>${esc(s.name)}</strong><small>${esc(s.start)}${s.finish?' até '+esc(s.finish):''}</small></div><div><strong>Área</strong><small>${esc(j.area)}</small></div><div><strong>Itens</strong><small>${j.items.length} work item(s)</small></div>`;renderCurrentItems(j.items);$('current-items').dataset.loaded='1';status($('current-status'),'Consulta concluída.','ok')}catch(e){status($('current-status'),e.message,'error');checkConnection(config())}}}
 function renderCurrentItems(items){if(!items.length){$('current-items').innerHTML='<div class="empty">Nenhum item encontrado para esta Sprint e área.</div>';return}$('current-items').innerHTML=`<table><thead><tr><th>ID</th><th>Tipo</th><th>Título</th><th>Estado</th><th>Atribuído a</th></tr></thead><tbody>${items.map(i=>`<tr><td class="id">${esc(i.id)}</td><td>${esc(i.type)}</td><td>${esc(i.title)}</td><td>${esc(i.state)}</td><td>${esc(i.assigned_to)}</td></tr>`).join('')}</tbody></table>`}
 $('load-current').onclick=()=>{$('current-items').dataset.loaded='';loadCurrent()};
-$('load-plan').onclick=async()=>{try{status($('plan-status'),'Consultando histórico e Sprints...');$('suggestions-card').classList.add('hidden');const j=await api('/api/plan',config());setConfig(j.config);currentPlan=j.plan;renderPlan(j);status($('plan-status'),'Prévia carregada. Nenhum item foi alterado.','ok')}catch(e){status($('plan-status'),e.message,'error')}};
+$('load-plan').onclick=async()=>{try{status($('plan-status'),'Consultando histórico e Sprints...');$('suggestions-card').classList.add('hidden');const j=await api('/api/plan',config());setConfig(j.config);currentPlan=j.plan;renderPlan(j);status($('plan-status'),'Prévia carregada. Nenhum item foi alterado.','ok')}catch(e){status($('plan-status'),e.message,'error');checkConnection(config())}};
 function renderPlan(j){
   const t=j.plan.target, hist=j.plan.history;
   $('plan-summary').classList.remove('hidden');

@@ -62,6 +62,28 @@ def az_available():
     return shutil.which("az") is not None
 
 
+def connection_status(config):
+    if not az_available():
+        return {"state": "cli_missing", "detail": "Instale o Azure CLI neste ambiente para acessar o Azure Boards."}
+    if not config.get("organization") or not config.get("project") or not config.get("team"):
+        return {"state": "configure", "detail": "Informe organização, projeto e equipe em Configurações."}
+    try:
+        run_az(["boards", "iteration", "team", "list", "--team", config["team"], *context_args(config)], timeout=120)
+        return {"state": "connected", "detail": f"Acesso confirmado · {config['project']} / {config['team']}"}
+    except AppError as exc:
+        message = str(exc)
+        lower = message.lower()
+        if "53003" in message:
+            return {"state": "login_blocked", "detail": "A organização bloqueou este login por política de acesso. Consulte o suporte de TI."}
+        if any(token in lower for token in ("az login", "not logged", "authentication", "sessão do azure cli", "please run")):
+            return {"state": "login_required", "detail": "Entre com sua conta Microsoft para consultar o Azure Boards."}
+        if "401" in lower:
+            return {"state": "login_required", "detail": "A sessão parece expirada. Entre novamente com sua conta Microsoft."}
+        if any(token in lower for token in ("403", "tf400813", "not authorized", "access denied", "permission")):
+            return {"state": "permission_denied", "detail": "A conta está autenticada, mas não conseguiu acessar a equipe ou o projeto configurado."}
+        return {"state": "error", "detail": message[:500] or "Não foi possível validar o acesso ao Azure Boards."}
+
+
 def run_az(args, timeout=120):
     if not az_available():
         raise AppError("Azure CLI não encontrado. Instale o Azure CLI e reinicie a aplicação.")
@@ -291,6 +313,8 @@ class Handler(BaseHTTPRequestHandler):
             path = urlparse(self.path).path
             if path == "/api/config":
                 self.send_json({"config": save_config(data)})
+            elif path == "/api/connection":
+                self.send_json(connection_status(data))
             elif path == "/api/login":
                 save_config(data)
                 args = ["login", "--allow-no-subscriptions"]

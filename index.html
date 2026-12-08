@@ -34,7 +34,6 @@
       <div><label for="history_sprints">Sprints no histórico</label><input id="history_sprints" type="number" min="1" max="12"></div>
       <div><label for="recurrence_threshold">Ocorrências mínimas</label><input id="recurrence_threshold" type="number" min="1" max="12"></div>
       <div><label for="early_sprint_days">Limite para usar a Sprint corrente (dias)</label><input id="early_sprint_days" type="number" min="0" max="30"></div>
-      <div class="wide"><label for="tenant">Tenant Microsoft Entra (opcional)</label><input id="tenant" value="ce4e1164-986f-4132-85d1-1e3c17cf7d6e"></div>
     </div>
     <div class="toolbar">
       <button class="secondary" id="login">Entrar com Microsoft</button>
@@ -64,7 +63,7 @@ async function api(path,data){const r=await fetch(path,{method:'POST',headers:{'
 function status(el,msg,kind=''){el.textContent=msg;el.className='status '+kind}
 async function init(){try{const r=await fetch('/api/status');const j=await r.json();setConfig(j.config);if(!j.az_available)status($('top-status'),'Azure CLI não encontrado. Instale para conectar.','error');pollAuth()}catch(e){status($('top-status'),e.message,'error')}}
 async function pollAuth(){try{const r=await fetch('/api/status');const j=await r.json();if(j.auth){const a=j.auth;if(a.running||a.output){$('auth-box').classList.remove('hidden');$('auth-output').textContent=a.output||'';if(a.success===true)status($('top-status'),'Login concluído.','ok');else if(a.success===false)status($('top-status'),'Login não concluído. Veja a mensagem acima.','error');else status($('top-status'),'Aguardando autenticação...')}}}catch{}setTimeout(pollAuth,1600)}
-$('login').onclick=async()=>{try{status($('top-status'),'Iniciando login...');await api('/api/login',{...config(),tenant:$('tenant').value});status($('top-status'),'Aguardando código de dispositivo...');$('auth-box').classList.remove('hidden')}catch(e){status($('top-status'),e.message,'error')}};
+$('login').onclick=async()=>{try{status($('top-status'),'Iniciando login pelo Azure CLI...');await api('/api/login',config());status($('top-status'),'Conclua o login solicitado pelo Azure CLI.');$('auth-box').classList.remove('hidden')}catch(e){status($('top-status'),e.message,'error')}};
 $('load').onclick=async()=>{try{status($('top-status'),'Consultando Sprints e itens...');$('items-card').classList.add('hidden');await api('/api/config',config());const j=await api('/api/plan',config());setConfig(j.config);currentPlan=j.plan;currentCandidates=j.candidates;render(j);status($('top-status'),'Planejamento carregado.','ok')}catch(e){status($('top-status'),e.message,'error')}};
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function box(item,cls,checked=true){return `<input class="${cls}" type="checkbox" data-key="${esc(item.key)}" ${checked?'checked':''} aria-label="Selecionar ${esc(item.title)}">`}

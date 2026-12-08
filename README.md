@@ -19,7 +19,7 @@ Instalação oficial do Azure CLI: <https://learn.microsoft.com/cli/azure/instal
 4. Clique em **Carregar planejamento** para buscar a Sprint e o histórico.
 5. Revise os itens marcados e clique em **Criar itens selecionados**. A aplicação pede confirmação antes de gravar no Azure Boards.
 
-O login usa `az login --use-device-code --tenant <tenant> --allow-no-subscriptions`. O tenant informado na tela já vem preenchido com o ID fornecido. O parâmetro `--allow-no-subscriptions` permite autenticar uma conta sem assinatura Azure; ele não substitui permissões no Azure DevOps. Se o login concluir e a extensão CLI aceitar a autenticação, as operações `az devops` usam a sessão Entra. Usuários convidados podem precisar autenticar por PAT conforme as limitações documentadas pelo Azure DevOps.
+O login usa `az login --allow-no-subscriptions`, permitindo que o Azure CLI escolha o fluxo interativo padrão. O parâmetro permite autenticar uma conta sem assinatura Azure; ele não substitui permissões no Azure DevOps. Se o login concluir e a extensão CLI aceitar a autenticação, as operações `az devops` usam a sessão Entra. Usuários convidados podem precisar autenticar por PAT conforme as limitações documentadas pelo Azure DevOps.
 
 ## Regras
 
@@ -32,4 +32,4 @@ O login usa `az login --use-device-code --tenant <tenant> --allow-no-subscriptio
 
 ## Observações
 
-O sistema só sugere itens que consegue associar a um PBI pai recorrente e só cria itens com tipo e área informados. Para alterar o tenant no login, edite o campo Tenant Microsoft Entra na tela. A porta pode ser alterada definindo `AZURE_PLANNER_PORT` antes de iniciar.
+O sistema só sugere itens que consegue associar a um PBI pai recorrente e só cria itens com tipo e área informados. A porta pode ser alterada definindo `AZURE_PLANNER_PORT` antes de iniciar.

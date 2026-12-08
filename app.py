@@ -316,11 +316,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"config": save_config(data)})
             elif path == "/api/login":
                 save_config(data)
-                args = ["login", "--use-device-code"]
-                tenant = (data.get("tenant") or "").strip()
-                if tenant:
-                    args.extend(["--tenant", tenant])
-                args.append("--allow-no-subscriptions")
+                args = ["login", "--allow-no-subscriptions"]
                 if not az_available():
                     raise AppError("Azure CLI não encontrado. Instale o Azure CLI e reinicie a aplicação.")
                 with AUTH_LOCK:

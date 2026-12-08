@@ -15,7 +15,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 
 ROOT = Path(__file__).resolve().parent
@@ -66,8 +66,10 @@ def az_available():
     return shutil.which("az") is not None
 
 
-def display_command(args):
-    """Return a useful command preview without organization or query contents."""
+def display_command(args, redact=True):
+    """Return a useful command preview, optionally hiding identifying values."""
+    if not redact:
+        return "az " + " ".join(str(arg) for arg in args)
     safe = []
     redact_next = None
     for arg in args:
@@ -94,6 +96,7 @@ def command_started(args):
             "id": COMMAND_LOG_ID,
             "timestamp": datetime.now().astimezone().isoformat(timespec="seconds"),
             "command": display_command(args),
+            "_sensitive_command": display_command(args, redact=False),
             "status": "running",
             "duration_ms": None,
             "result": "Em execução",
@@ -348,8 +351,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/api/commands":
+            show_sensitive = parse_qs(urlparse(self.path).query).get("show_sensitive") == ["1"]
             with COMMAND_LOG_LOCK:
                 entries = [dict(entry) for entry in COMMAND_LOG]
+            for entry in entries:
+                if show_sensitive:
+                    entry["command"] = entry["_sensitive_command"]
+                entry.pop("_sensitive_command", None)
             self.send_json({"commands": entries})
         elif path == "/api/status":
             with AUTH_LOCK:

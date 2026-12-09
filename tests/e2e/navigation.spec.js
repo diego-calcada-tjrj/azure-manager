@@ -15,6 +15,13 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
   await expect(page.getByRole('heading', { name: 'Sprint atual' })).toBeVisible();
   await expect(page.locator('#current-summary')).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('#current-status')).toContainText('Consulta concluída.');
+  const myItemsFilter = page.getByRole('checkbox', { name: /Exibir apenas itens atribuídos a mim/ });
+  await expect(myItemsFilter).toBeEnabled();
+  const allCurrentItemRows = await page.locator('#current-items tbody tr').count();
+  await myItemsFilter.check();
+  await expect(page.locator('#current-items tbody tr[data-assigned-to-me="false"]')).toHaveCount(0);
+  await myItemsFilter.uncheck();
+  await expect(page.locator('#current-items tbody tr')).toHaveCount(allCurrentItemRows);
 
   const planning = page.locator('nav').getByRole('button', { name: 'Criar novo planejamento', exact: true });
   await planning.click();

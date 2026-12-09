@@ -198,8 +198,12 @@ def flatten_items(raw):
             continue
         fields = item.get("fields", item)
         assigned = fields.get("System.AssignedTo", fields.get("assignedTo", ""))
+        assigned_identity = ""
         if isinstance(assigned, dict):
+            assigned_identity = assigned.get("uniqueName") or assigned.get("mailAddress") or ""
             assigned = assigned.get("displayName") or assigned.get("uniqueName") or ""
+        elif isinstance(assigned, str) and "@" in assigned:
+            assigned_identity = assigned
         result.append({
             "id": item.get("id", fields.get("System.Id", fields.get("id"))),
             "title": fields.get("System.Title", fields.get("title", "")),
@@ -209,6 +213,7 @@ def flatten_items(raw):
             "parent": fields.get("System.Parent", fields.get("parent")),
             "state": fields.get("System.State", fields.get("state", "")),
             "assigned_to": assigned,
+            "assigned_identity": assigned_identity,
         })
     return result
 
@@ -297,8 +302,15 @@ def current_sprint_items(config):
     wiql = make_wiql(config, [current["path"]])
     raw = run_az(["boards", "query", "--wiql", wiql, *context_args(config)])
     items = [item for item in flatten_items(raw) if item["title"]]
+    try:
+        current_user = str(run_az(["account", "show", "--query", "user.name", "--output", "json"]) or "").strip().casefold()
+    except AppError:
+        current_user = ""
+    for item in items:
+        assigned_identity = item.pop("assigned_identity", "").strip().casefold()
+        item["assigned_to_me"] = bool(current_user and assigned_identity == current_user)
     items.sort(key=lambda item: (item["type"] == config["task_type"], item["type"].casefold(), item["title"].casefold()))
-    return {"sprint": sprint_view(current), "items": items}
+    return {"sprint": sprint_view(current), "items": items, "can_filter_my_items": bool(current_user)}
 
 
 def sprint_plan(config):

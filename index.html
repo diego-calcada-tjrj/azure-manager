@@ -129,6 +129,8 @@ async function pollCommands(){try{const r=await fetch(`/api/commands${showSensit
 const commandDock=$('command-dock');
 $('command-toggle').onclick=()=>{const expanded=commandDock.getAttribute('aria-expanded')!=='true';commandDock.setAttribute('aria-expanded',String(expanded));$('command-toggle').setAttribute('aria-expanded',String(expanded));$('command-toggle').querySelector('.command-toggle-label').textContent=expanded?'Recolher':'Expandir';$('command-body').hidden=!expanded};
 $('command-clear').onclick=async()=>{try{await fetch('/api/commands/clear',{method:'POST'});lastCommandSnapshot='';renderCommands([])}catch{}};
+let observedApplicationVersion='';
+async function pollApplicationVersion(){try{const response=await fetch('/api/version',{cache:'no-store'});if(response.ok){const version=JSON.stringify(await response.json());if(observedApplicationVersion&&version!==observedApplicationVersion){window.location.reload();return}observedApplicationVersion=version}}catch{}setTimeout(pollApplicationVersion,1500)}
 function showPage(name){document.querySelectorAll('.page').forEach(p=>{const active=p.id==='page-'+name;p.hidden=!active;p.classList.toggle('hidden',!active)});document.querySelectorAll('.nav-item').forEach(b=>{const active=b.dataset.page===name;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(name==='current')loadCurrent();if(name==='sprints'&&!sprintsLoaded)loadSprints()}
 document.querySelector('nav').addEventListener('click',event=>{const button=event.target.closest('button[data-page]');if(button){event.preventDefault();showPage(button.dataset.page)}});
 function paintConnection(state,detail){
@@ -199,6 +201,7 @@ function renderPlan(j){
   $('candidates').innerHTML=cards||'<div class="empty">Nenhum item atingiu o limite configurado de recorrência.</div>';
 }
 pollCommands();
+pollApplicationVersion();
 init();
 </script>
 </body>

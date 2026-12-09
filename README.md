@@ -9,6 +9,8 @@ Aplicação local para consultar o Azure Boards e sugerir PBI's e Tasks recorren
 
 A aplicação abre `http://127.0.0.1:8765` no navegador. Python 3.10 ou superior e Azure CLI precisam estar instalados. O programa não instala softwares no computador. A extensão `azure-devops` do Azure CLI é instalada automaticamente pelo próprio CLI na primeira operação que a utiliza.
 
+Durante o desenvolvimento, o servidor reinicia automaticamente quando `app.py` é alterado. Alterações em `index.html` são detectadas pelo navegador aberto, que recarrega a página em seguida.
+
 ## Testes de interface
 
 Os testes E2E usam Playwright Test e Chromium. Instale Node.js 20 ou superior e execute na pasta do projeto:

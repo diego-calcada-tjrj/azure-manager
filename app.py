@@ -3,12 +3,15 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
+import sys
 import threading
+import time
 import unicodedata
 import webbrowser
 from collections import defaultdict
@@ -20,6 +23,7 @@ from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent
 CONFIG_FILE = Path(os.environ.get("AZURE_PLANNER_CONFIG_FILE", ROOT / "config.json"))
+SERVER_BUILD_ID = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 DEFAULT_CONFIG = {
     "organization": "",
     "project": "",
@@ -418,6 +422,12 @@ class Handler(BaseHTTPRequestHandler):
             with AUTH_LOCK:
                 auth = AUTH_STATE.copy()
             self.send_json({"az_available": az_available(), "config": load_config(), "auth": auth})
+        elif path == "/api/version":
+            try:
+                frontend = hashlib.sha256((ROOT / "index.html").read_bytes()).hexdigest()
+            except OSError:
+                frontend = "unavailable"
+            self.send_json({"server": SERVER_BUILD_ID, "frontend": frontend})
         elif path == "/":
             try:
                 body = (ROOT / "index.html").read_bytes()
@@ -489,6 +499,7 @@ def main():
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}"
     print(f"Azure Sprint Planner disponível em {url} (Ctrl+C para encerrar)")
+    threading.Thread(target=watch_server_source, daemon=True).start()
     if os.environ.get("AZURE_PLANNER_NO_BROWSER") != "1":
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     try:
@@ -497,6 +508,42 @@ def main():
         print("\nEncerrando aplicação.")
     finally:
         server.server_close()
+
+
+def watch_server_source():
+    source = Path(__file__)
+    try:
+        observed = (source.stat().st_mtime_ns, source.stat().st_size)
+    except OSError:
+        return
+    changed_signature = None
+    changed_at = None
+    while True:
+        time.sleep(0.5)
+        try:
+            current = (source.stat().st_mtime_ns, source.stat().st_size)
+        except OSError:
+            continue
+        if current == observed:
+            changed_signature = None
+            changed_at = None
+            continue
+        if current != changed_signature:
+            changed_signature = current
+            changed_at = time.monotonic()
+            continue
+        if time.monotonic() - changed_at >= 1:
+            try:
+                compile(source.read_bytes(), str(source), "exec")
+            except (OSError, SyntaxError) as exc:
+                line = f" na linha {exc.lineno}" if isinstance(exc, SyntaxError) and exc.lineno else ""
+                print(f"app.py ainda não pode ser recarregado{line}; aguardando outra alteração.", flush=True)
+                observed = current
+                changed_signature = None
+                changed_at = None
+                continue
+            print("app.py alterado; reiniciando o servidor para aplicar as mudanças.", flush=True)
+            os.execv(sys.executable, [sys.executable, *sys.argv])
 
 
 def run_login(args):

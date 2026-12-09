@@ -2,6 +2,12 @@ const { test, expect } = require('@playwright/test');
 
 test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ page }) => {
   await page.goto('/');
+  const versions = await page.evaluate(async () => {
+    const response = await fetch('/api/version', { cache: 'no-store' });
+    return response.json();
+  });
+  expect(versions.server).toMatch(/^[a-f0-9]{64}$/);
+  expect(versions.frontend).toMatch(/^[a-f0-9]{64}$/);
 
   const current = page.locator('nav').getByRole('button', { name: 'Sprint atual', exact: true });
   await expect(page.locator('#page-current')).toBeVisible();

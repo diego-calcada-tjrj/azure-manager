@@ -67,13 +67,12 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
   expect(initialWindowCount).toBeLessThanOrEqual(7);
   await expect(sprints).toHaveAttribute('aria-current', 'page');
 
-  const older = page.getByRole('button', { name: 'Carregar todas as anteriores' });
+  await expect(page.getByRole('button', { name: 'Carregar todas as anteriores' })).toHaveCount(0);
+  const timeline = page.locator('#sprints-table');
   const initialCount = await page.locator('#sprints-timeline .sprint-card').count();
-  if (await older.isEnabled()) {
-    await older.click();
-    await expect(older).toBeDisabled();
-    await expect.poll(() => page.locator('#sprints-timeline .sprint-card').count()).toBeGreaterThan(initialCount);
-  }
+  await timeline.hover();
+  await page.mouse.wheel(-1200, 0);
+  await expect.poll(() => page.locator('#sprints-timeline .sprint-card').count()).toBeGreaterThan(initialCount);
 
   const newer = page.getByRole('button', { name: 'Carregar todas as próximas' });
   const beforeNewerCount = await page.locator('#sprints-timeline .sprint-card').count();
@@ -82,8 +81,11 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
     await expect(newer).toBeDisabled();
     await expect.poll(() => page.locator('#sprints-timeline .sprint-card').count()).toBeGreaterThan(beforeNewerCount);
   }
+  const loadedSprintCount = Number((await page.locator('#sprints-count').textContent()).match(/^(\d+) de (\d+) sprints$/)[1]);
   const totalSprints = Number((await page.locator('#sprints-count').textContent()).match(/de (\d+) sprints/)[1]);
-  await expect(page.locator('#sprints-timeline .sprint-card')).toHaveCount(totalSprints);
+  expect(loadedSprintCount).toBeGreaterThan(initialCount);
+  expect(loadedSprintCount).toBeLessThanOrEqual(totalSprints);
+  await expect(page.locator('#sprints-timeline .sprint-card')).toHaveCount(loadedSprintCount);
 
   const sidebar = page.locator('.sidebar');
   await expect(sidebar).toHaveCSS('position', 'sticky');

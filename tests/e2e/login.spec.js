@@ -1,21 +1,15 @@
 const fs = require('node:fs');
 const { test, expect } = require('@playwright/test');
 
-test.skip(
-  process.env.PLAYWRIGHT_LIVE_LOGIN !== '1',
-  'Execute npm run test:e2e:login para concluir o login real no navegador.'
-);
-
 test('conclui o login real do Azure CLI com o navegador do Playwright', async ({ page }) => {
   test.setTimeout(10 * 60 * 1000);
 
   await page.goto('/');
   const initial = await page.evaluate(async () => (await fetch('/api/status')).json());
-  test.skip(!initial.az_available, 'Instale o Azure CLI para executar o login real.');
-  test.skip(
-    !initial.config.organization || !initial.config.project || !initial.config.team,
-    'Preencha organização, projeto e equipe em Configurações antes do teste real.'
-  );
+  expect(initial.az_available, 'Azure CLI precisa estar instalado.').toBe(true);
+  expect(initial.config.organization, 'Configure a organização em config.json.').toBeTruthy();
+  expect(initial.config.project, 'Configure o projeto em config.json.').toBeTruthy();
+  expect(initial.config.team, 'Configure a equipe em config.json.').toBeTruthy();
 
   await page.locator('nav').getByRole('button', { name: 'Configurações', exact: true }).click();
   await page.getByRole('button', { name: 'Entrar com Microsoft' }).click();
@@ -37,8 +31,7 @@ test('conclui o login real do Azure CLI com o navegador do Playwright', async ({
   const authorizationUrl = fs.readFileSync(authUrlFile, 'utf8').trim();
   expect(new URL(authorizationUrl).protocol).toBe('https:');
 
-  // Abre a URL de autorização real gerada pelo Azure CLI no Chromium do Playwright.
-  console.log('A URL de autorização real abriu no Chromium. Conclua nela o login e o MFA.');
+  console.log('A URL real de autorização abriu no Chromium. Conclua nela o login e o MFA.');
   const signInPage = await page.context().newPage();
   await signInPage.goto(authorizationUrl);
 

@@ -1,10 +1,9 @@
 const { defineConfig } = require('@playwright/test');
 const python = process.platform === 'win32' ? 'python' : 'python3';
-const liveLogin = process.env.PLAYWRIGHT_LIVE_LOGIN === '1';
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const port = liveLogin ? 8766 : 8767;
+const port = 8767;
 const temporaryDir = fs.mkdtempSync(path.join(os.tmpdir(), 'azure-planner-playwright-'));
 const temporaryConfig = path.join(temporaryDir, 'config.json');
 const sourceConfig = path.join(__dirname, 'config.json');
@@ -23,10 +22,8 @@ const serverEnv = {
   AZURE_PLANNER_CONFIG_FILE: temporaryConfig,
 };
 
-if (liveLogin) {
-  serverEnv.BROWSER = browserBridge;
-  serverEnv.AZURE_PLANNER_AUTH_URL_FILE = authUrlFile;
-}
+serverEnv.BROWSER = browserBridge;
+serverEnv.AZURE_PLANNER_AUTH_URL_FILE = authUrlFile;
 
 module.exports = defineConfig({
   testDir: './tests/e2e',
@@ -39,6 +36,7 @@ module.exports = defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     browserName: 'chromium',
+    headless: false,
     trace: 'on-first-retry',
   },
   webServer: {

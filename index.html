@@ -191,7 +191,7 @@ function renderPlan(j){
   $('plan-summary').classList.remove('hidden');
   $('plan-rule').classList.remove('hidden');
   $('suggestions-card').classList.remove('hidden');
-  $('plan-summary').innerHTML=`<div><strong>Área</strong><small>${esc($('area').value)}</small></div><div><strong>Sprint sugerida</strong><small>${esc(t.name)} · ${esc(t.start)}${t.finish?' até '+esc(t.finish):''}</small></div><div><strong>Histórico considerado</strong><small>${hist.map(x=>esc(x.name)).join(' · ')}</small></div>`;
+  $('plan-summary').innerHTML=`<div><strong>Área</strong><small>${esc($('area').value)}</small></div><div><strong>Sprint Selecionada</strong><small>${esc(t.name)} · ${esc(t.start)}${t.finish?' até '+esc(t.finish):''}</small></div><div><strong>Histórico considerado</strong><small>${hist.map(x=>esc(x.name)).join(' · ')}</small></div>`;
   $('plan-rule').textContent=j.plan.rule;
   $('plan-info').textContent=`${j.candidates.length} PBI(s) sugerido(s); ${j.items_scanned} itens históricos lidos. Recorrência: pelo menos ${$('recurrence_threshold').value} de ${$('history_sprints').value} Sprint(s).`;
   const cards=j.candidates.map(p=>{

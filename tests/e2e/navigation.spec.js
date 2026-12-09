@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.goto('/');
   const versions = await page.evaluate(async () => {
     const response = await fetch('/api/version', { cache: 'no-store' });
@@ -20,6 +21,10 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
   await expect(page.locator('#page-planning')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Criar novo planejamento' })).toBeVisible();
   await expect(planning).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('button', { name: 'Carregar sugestões' }).click();
+  await expect(page.locator('#plan-status')).toContainText('Prévia carregada.', { timeout: 90_000 });
+  await expect(page.locator('#plan-summary')).toContainText('Sprint Selecionada');
+  await expect(page.locator('#plan-summary')).not.toContainText('Sprint sugerida');
 
   const settings = page.locator('nav').getByRole('button', { name: 'Configurações', exact: true });
   await settings.click();

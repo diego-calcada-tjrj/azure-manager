@@ -1,5 +1,5 @@
-const fs = require('node:fs');
-const { test, expect } = require('@playwright/test');
+import * as fs from 'node:fs';
+import { test, expect } from '@playwright/test';
 
 test('valida o acesso real ao Boards e autentica se necessário', async ({ page }) => {
   test.setTimeout(10 * 60 * 1000);
@@ -23,7 +23,7 @@ test('valida o acesso real ao Boards e autentica se necessário', async ({ page 
     await expect(page.locator('#auth-box')).toBeVisible();
 
     const authUrlFile = process.env.PLAYWRIGHT_AUTH_URL_FILE;
-    expect(authUrlFile).toBeTruthy();
+    if (!authUrlFile) throw new Error('PLAYWRIGHT_AUTH_URL_FILE não foi configurado.');
     await expect.poll(() => {
       try {
         return fs.readFileSync(authUrlFile, 'utf8').trim();

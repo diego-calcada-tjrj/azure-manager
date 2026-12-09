@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+import { test, expect } from '@playwright/test';
 
 test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ page }) => {
   test.setTimeout(120_000);
@@ -72,7 +72,11 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
   const currentCapacity = page.locator('#sprints-timeline .sprint-card.current');
   await expect(currentCapacity.locator('.capacity-grid .capacity-stat')).toHaveCount(3, { timeout: 60_000 });
   await expect(currentCapacity.locator('.team-days-off strong')).toHaveText('Dias de folga do time');
-  const loggedCapacityCommands = await page.evaluate(async () => (await (await fetch('/api/commands')).json()).commands);
+  const loggedCapacityCommands = await page.evaluate(async () => {
+    const response = await fetch('/api/commands');
+    const data = await response.json() as { commands: Array<{ command: string }> };
+    return data.commands;
+  });
   expect(loggedCapacityCommands.some(command => command.command.includes('--resource capacities') && command.command.includes('project=<redigido>'))).toBe(true);
   await expect(page.locator('#sprints-loading')).toBeHidden();
   await expect(page.locator('#sprints-table')).toHaveAttribute('aria-busy', 'false');
@@ -95,8 +99,11 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
     await expect(newer).toBeDisabled();
     await expect.poll(() => page.locator('#sprints-timeline .sprint-card').count()).toBeGreaterThan(beforeNewerCount);
   }
-  const loadedSprintCount = Number((await page.locator('#sprints-count').textContent()).match(/^(\d+) de (\d+) sprints$/)[1]);
-  const totalSprints = Number((await page.locator('#sprints-count').textContent()).match(/de (\d+) sprints/)[1]);
+  const sprintCountText = await page.locator('#sprints-count').textContent() || '';
+  const sprintCountMatch = sprintCountText.match(/^(\d+) de (\d+) sprints$/);
+  if (!sprintCountMatch) throw new Error(`Formato inesperado na contagem de Sprints: ${sprintCountText}`);
+  const loadedSprintCount = Number(sprintCountMatch[1]);
+  const totalSprints = Number(sprintCountMatch[2]);
   expect(loadedSprintCount).toBeGreaterThan(initialCount);
   expect(loadedSprintCount).toBeLessThanOrEqual(totalSprints);
   await expect(page.locator('#sprints-timeline .sprint-card')).toHaveCount(loadedSprintCount);

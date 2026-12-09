@@ -13,7 +13,7 @@ Durante o desenvolvimento, o servidor reinicia automaticamente quando `app.py` �
 
 ## Testes de interface
 
-Os testes E2E usam Playwright Test e Chromium. Instale Node.js 20 ou superior e execute na pasta do projeto:
+Os testes E2E usam Playwright Test, TypeScript e Chromium. Instale Node.js 20.19 ou superior e execute na pasta do projeto:
 
 ```bash
 npm install
@@ -25,12 +25,29 @@ Um único comando executa toda a suíte em Chromium visível: navegação e cham
 
 Instalação oficial do Azure CLI: <https://learn.microsoft.com/cli/azure/install-azure-cli>. Esta aplicação utiliza Azure DevOps Services; a extensão CLI não dá suporte ao Azure DevOps Server.
 
+### Lint, tipos e relatório Allure
+
+Os testes Playwright estão em TypeScript. `npm run lint` analisa os arquivos JavaScript, os scripts embutidos em `index.html` e os testes TypeScript. `npm run typecheck` verifica os tipos dos testes.
+
+Cada execução do Playwright continua gerando e abrindo o relatório HTML em `playwright-report/` e também grava resultados Allure em `allure-results/`. Para gerar e abrir o relatório Allure:
+
+```bash
+npm run allure:generate
+npm run allure:open
+```
+
+Ou gere e abra o relatório em um único comando:
+
+```bash
+npm run allure:serve
+```
+
 ## Primeiro uso
 
 1. Em **Configurações**, informe a URL da organização, o projeto e o nome da equipe do Azure Boards.
 2. Confirme o caminho `eproc\eproc\DIDEP` e o tipo de item de backlog do processo do projeto (`Product Backlog Item` ou `User Story`, por exemplo); salve as configurações.
 3. A faixa de conexão, visível em todas as telas, indica se o acesso está válido. Se necessário, clique em **Entrar com Microsoft** para autenticar pelo Azure CLI.
-4. Use **Sprint atual** para consultar os itens da Sprint corrente, **Sprints do time** para navegar pelo calendário (três anteriores e três próximas inicialmente, com ações para carregar todo o histórico ou futuro) e abrir, em cada Sprint, a capacidade agregada e os dias de folga da equipe consultados no Azure Boards. Use **Criar novo planejamento** para ver a Sprint sugerida e os itens recorrentes.
+4. Use **Sprint atual** para consultar os itens da Sprint corrente, **Sprints do time** para navegar pelo calendário (três anteriores e três próximas inicialmente; role à esquerda para carregar mais anteriores e use o botão para carregar todas as próximas) e abrir, em cada Sprint, a capacidade agregada e os dias de folga da equipe consultados no Azure Boards. Use **Criar novo planejamento** para ver a Sprint sugerida e os itens recorrentes.
 
 O login usa `az login --allow-no-subscriptions`, permitindo que o Azure CLI escolha o fluxo interativo padrão. O parâmetro permite autenticar uma conta sem assinatura Azure; ele não substitui permissões no Azure DevOps. A faixa testa o acesso listando as iterações da equipe, diferenciando login necessário de falta de permissão. O Azure CLI mantém a sessão para reutilização entre consultas.
 

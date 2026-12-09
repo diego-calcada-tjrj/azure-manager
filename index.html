@@ -363,7 +363,7 @@
   <div id="command-body" class="command-body" hidden><div id="command-content" class="command-empty">Aguardando comandos…</div></div>
 </section>
 <script>
-const $=id=>document.getElementById(id);const fields=['organization','project','team','area','pbi_type','task_type','history_sprints','recurrence_threshold','early_sprint_days'];let currentPlan=null,currentItemsData=[],loginPending=false,loginStartedInThisPage=false,authResultHandled=false,connectionRequest=0,connectionTimer=null,sprintsLoaded=false,sprintOlder=3,sprintNewer=3,sprintsLoading=false,hasOlderSprints=true,hasNewerSprints=true,olderLoadGestureActive=false,olderGestureTimer=null,lastTimelineScrollLeft=0;
+const $=id=>document.getElementById(id);const fields=['organization','project','team','area','pbi_type','task_type','history_sprints','recurrence_threshold','early_sprint_days'];let currentItemsData=[],loginPending=false,loginStartedInThisPage=false,authResultHandled=false,connectionRequest=0,connectionTimer=null,sprintsLoaded=false,sprintOlder=3,sprintNewer=3,sprintsLoading=false,hasOlderSprints=true,hasNewerSprints=true,olderLoadGestureActive=false,olderGestureTimer=null,lastTimelineScrollLeft=0;
 $('dark-theme').checked=document.documentElement.dataset.theme==='dark';
 $('dark-theme').addEventListener('change',event=>{
   const theme=event.target.checked?'dark':'light';
@@ -373,7 +373,7 @@ $('dark-theme').addEventListener('change',event=>{
 function config(){const c={};for(const f of fields)c[f]=$(f).value;for(const f of ['history_sprints','recurrence_threshold','early_sprint_days'])c[f]=Number(c[f]);return c}
 function setConfig(c){for(const f of fields)if(c[f]!==undefined)$(f).value=c[f]}
 async function api(path,data){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Falha na operação');return j}
-function status(el,msg,kind=''){el.textContent=msg;el.className='status '+kind}
+function setStatus(el,msg,kind=''){el.textContent=msg;el.className='status '+kind}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function formatSprintDate(value){if(!value)return 'Sem data final';const date=new Date(`${value.slice(0,10)}T00:00:00Z`);return new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(date)}
 function formatSprintCompactDate(value){if(!value)return '';const date=new Date(`${value.slice(0,10)}T00:00:00Z`);const parts=Object.fromEntries(new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).formatToParts(date).map(part=>[part.type,part.value]));return `${parts.day}/${parts.month.replace(/\./g,'').toLocaleLowerCase('pt-BR')}/${parts.year}`}
@@ -418,9 +418,9 @@ async function checkConnection(values=config()){
   catch(e){if(request!==connectionRequest)return;paintConnection('error',e.message);scheduleConnectionCheck()}
 }
 async function startLogin(){
-  loginPending=true;loginStartedInThisPage=true;authResultHandled=false;showPage('settings');$('auth-box').classList.remove('hidden');$('auth-output').textContent='Aguardando o Azure CLI iniciar a autenticação...';paintConnection('auth_pending','Conclua o login iniciado pelo Azure CLI.');status($('settings-status'),'Iniciando login pelo Azure CLI...');
-  try{await api('/api/login',config());status($('settings-status'),'Conclua a autenticação solicitada pelo Azure CLI.');$('auth-box').classList.remove('hidden')}
-  catch(e){loginPending=false;paintConnection('error',e.message);status($('settings-status'),e.message,'error')}
+  loginPending=true;loginStartedInThisPage=true;authResultHandled=false;showPage('settings');$('auth-box').classList.remove('hidden');$('auth-output').textContent='Aguardando o Azure CLI iniciar a autenticação...';paintConnection('auth_pending','Conclua o login iniciado pelo Azure CLI.');setStatus($('settings-status'),'Iniciando login pelo Azure CLI...');
+  try{await api('/api/login',config());setStatus($('settings-status'),'Conclua a autenticação solicitada pelo Azure CLI.');$('auth-box').classList.remove('hidden')}
+  catch(e){loginPending=false;paintConnection('error',e.message);setStatus($('settings-status'),e.message,'error')}
 }
 async function init(){
   try{const r=await fetch('/api/status');const j=await r.json();setConfig(j.config);pollAuth();
@@ -432,25 +432,25 @@ async function init(){
 }
 async function pollAuth(){
   try{const r=await fetch('/api/status');const j=await r.json();const a=j.auth;
-    if(loginStartedInThisPage&&a&&(a.running||a.output)){$('auth-box').classList.remove('hidden');$('auth-output').textContent=a.output||'';status($('settings-status'),a.running?'Aguardando autenticação...':a.success?'Login concluído.':'Login não concluído. Veja a mensagem acima.',a.running?'':a.success?'ok':'error')}
+    if(loginStartedInThisPage&&a&&(a.running||a.output)){$('auth-box').classList.remove('hidden');$('auth-output').textContent=a.output||'';setStatus($('settings-status'),a.running?'Aguardando autenticação...':a.success?'Login concluído.':'Login não concluído. Veja a mensagem acima.',a.running?'':a.success?'ok':'error')}
     if(loginPending&&a&&!a.running&&a.success!==null&&!authResultHandled){
       authResultHandled=true;loginPending=false;
-      if(a.success){status($('settings-status'),'Login concluído. Validando acesso ao Boards...','ok');checkConnection(config())}
-      else if((a.output||'').includes('53003')){paintConnection('login_blocked','A política de acesso da organização bloqueou o login. Veja os detalhes em Configurações.');status($('settings-status'),'Login bloqueado pela política de acesso.','error')}
-      else{paintConnection('auth_failed','Consulte os detalhes do Azure CLI em Configurações e tente novamente.');status($('settings-status'),'Login não concluído. Veja a mensagem acima.','error')}
+      if(a.success){setStatus($('settings-status'),'Login concluído. Validando acesso ao Boards...','ok');checkConnection(config())}
+      else if((a.output||'').includes('53003')){paintConnection('login_blocked','A política de acesso da organização bloqueou o login. Veja os detalhes em Configurações.');setStatus($('settings-status'),'Login bloqueado pela política de acesso.','error')}
+      else{paintConnection('auth_failed','Consulte os detalhes do Azure CLI em Configurações e tente novamente.');setStatus($('settings-status'),'Login não concluído. Veja a mensagem acima.','error')}
     }
   }catch{}setTimeout(pollAuth,1600)
 }
 $('connection-action').onclick=()=>{const action=$('connection-action').dataset.action;if(action==='login')startLogin();else if(action==='settings')showPage('settings');else checkConnection()};
-$('save-settings').onclick=async()=>{try{const j=await api('/api/config',config());setConfig(j.config);$('current-items').dataset.loaded='';status($('settings-status'),'Configurações salvas.','ok');checkConnection(j.config)}catch(e){status($('settings-status'),e.message,'error')}};
+$('save-settings').onclick=async()=>{try{const j=await api('/api/config',config());setConfig(j.config);$('current-items').dataset.loaded='';setStatus($('settings-status'),'Configurações salvas.','ok');checkConnection(j.config)}catch(e){setStatus($('settings-status'),e.message,'error')}};
 $('login').onclick=()=>startLogin();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkConnection()});
-async function loadCurrent(){if(!$('current-items').dataset.loaded){status($('current-status'),'Consultando Sprint atual...');try{const j=await api('/api/current',config());const s=j.sprint;currentItemsData=j.items;$('filter-my-items').disabled=!j.can_filter_my_items;$('current-filter-hint').textContent=j.can_filter_my_items?'Conta identificada na sessão do Azure CLI.':'Não foi possível identificar a conta autenticada.';if(!j.can_filter_my_items)$('filter-my-items').checked=false;$('current-summary').classList.remove('hidden');$('current-summary').innerHTML=`<div><strong>${esc(s.name)}</strong><small>${esc(s.start)}${s.finish?' até '+esc(s.finish):''}</small></div><div><strong>Área</strong><small>${esc(j.area)}</small></div><div><strong>Itens</strong><small id="current-item-count"></small></div>`;renderCurrentItems(currentItemsData);$('current-items').dataset.loaded='1';status($('current-status'),'Consulta concluída.','ok')}catch(e){status($('current-status'),e.message,'error');checkConnection(config())}}}
+async function loadCurrent(){if(!$('current-items').dataset.loaded){setStatus($('current-status'),'Consultando Sprint atual...');try{const j=await api('/api/current',config());const s=j.sprint;currentItemsData=j.items;$('filter-my-items').disabled=!j.can_filter_my_items;$('current-filter-hint').textContent=j.can_filter_my_items?'Conta identificada na sessão do Azure CLI.':'Não foi possível identificar a conta autenticada.';if(!j.can_filter_my_items)$('filter-my-items').checked=false;$('current-summary').classList.remove('hidden');$('current-summary').innerHTML=`<div><strong>${esc(s.name)}</strong><small>${esc(s.start)}${s.finish?' até '+esc(s.finish):''}</small></div><div><strong>Área</strong><small>${esc(j.area)}</small></div><div><strong>Itens</strong><small id="current-item-count"></small></div>`;renderCurrentItems(currentItemsData);$('current-items').dataset.loaded='1';setStatus($('current-status'),'Consulta concluída.','ok')}catch(e){setStatus($('current-status'),e.message,'error');checkConnection(config())}}}
 async function loadSprints(older=sprintOlder,newer=sprintNewer){
   if(sprintsLoading)return;
   const timeline=$('sprints-table'),oldCount=timeline.querySelectorAll('.sprint-card').length,oldScrollLeft=timeline.scrollLeft,previousOlder=sprintOlder,initialLoad=!sprintsLoaded,loadingOlder=sprintsLoaded&&older>previousOlder;
   sprintsLoading=true;$('sprints-loading').classList.remove('hidden');timeline.setAttribute('aria-busy','true');$('load-newer-sprints').disabled=true;$('refresh-sprints').disabled=true;
-  status($('sprints-status'),loadingOlder?'Carregando Sprints anteriores…':'Consultando iterações…');
+  setStatus($('sprints-status'),loadingOlder?'Carregando Sprints anteriores…':'Consultando iterações…');
   try{
     const j=await api('/api/sprints',{...config(),older,newer});
     sprintOlder=older;sprintNewer=newer;sprintsLoaded=true;hasOlderSprints=j.has_older;hasNewerSprints=j.has_newer;
@@ -459,7 +459,7 @@ async function loadSprints(older=sprintOlder,newer=sprintNewer){
       return `<article class="sprint-card ${esc(s.position)}" role="listitem" aria-label="${esc(s.name)}, ${badge}"><div class="sprint-card-content"><span class="sprint-badge ${esc(s.position)}">${badge}</span><h3>${esc(s.name)}</h3><p class="sprint-dates"><time datetime="${esc(s.start)}">${esc(formatSprintDate(s.start))}</time><span>até</span><time${s.finish?` datetime="${esc(s.finish)}"`:''}>${esc(formatSprintDate(s.finish))}</time></p><p class="sprint-duration">${duration}</p>${expanded?'<p class="current-hint">Você está nesta Sprint</p>':''}<button class="capacity-toggle" type="button" data-iteration-id="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="capacity-${esc(s.id)}">${expanded?'Ocultar capacidade e dias de folga':'Ver capacidade e dias de folga'}</button><div id="capacity-${esc(s.id)}" class="capacity-panel ${expanded?'':'hidden'}" ${expanded?'':'hidden'} role="region" aria-label="Capacidade e dias de folga de ${esc(s.name)}"></div></div></article>`
     }).join('');
     $('sprints-timeline').innerHTML=cards||'<div class="sprint-timeline-empty" role="listitem">Nenhuma iteração encontrada.</div>';
-    $('sprints-count').textContent=`${j.sprints.length} de ${j.total} sprints`;status($('sprints-status'),'Iterações carregadas.','ok');
+    $('sprints-count').textContent=`${j.sprints.length} de ${j.total} sprints`;setStatus($('sprints-status'),'Iterações carregadas.','ok');
     if(loadingOlder){
       const addedCount=Math.max(0,j.sprints.length-oldCount),firstCard=timeline.querySelector('.sprint-card'),cardWidth=firstCard?firstCard.getBoundingClientRect().width:250;
       requestAnimationFrame(()=>{timeline.scrollLeft=oldScrollLeft+addedCount*cardWidth;lastTimelineScrollLeft=timeline.scrollLeft});
@@ -468,7 +468,7 @@ async function loadSprints(older=sprintOlder,newer=sprintNewer){
       if(currentCard){timeline.scrollLeft=Math.max(0,currentCard.offsetLeft-timeline.clientWidth*.44);lastTimelineScrollLeft=timeline.scrollLeft}
     }
     document.querySelectorAll('.capacity-toggle[aria-expanded="true"]').forEach(button=>loadSprintCapacity(button.dataset.iterationId));
-  }catch(e){status($('sprints-status'),e.message,'error')}
+  }catch(e){setStatus($('sprints-status'),e.message,'error')}
   finally{sprintsLoading=false;$('sprints-loading').classList.add('hidden');timeline.setAttribute('aria-busy','false');$('load-newer-sprints').disabled=!hasNewerSprints;$('refresh-sprints').disabled=false}
 }
 function beginOlderLoadGesture(){
@@ -493,7 +493,7 @@ async function loadSprintCapacity(iterationId){const button=[...document.querySe
 function renderCurrentItems(items){const mineOnly=$('filter-my-items').checked,visible=mineOnly?items.filter(item=>item.assigned_to_me):items;$('current-item-count').textContent=mineOnly?`${visible.length} de ${items.length} work item(s) atribuídos a você`:`${items.length} work item(s)`;if(!visible.length){$('current-items').innerHTML=`<div class="empty">${mineOnly?'Nenhum item atribuído a você nesta Sprint.':'Nenhum item encontrado para esta Sprint e área.'}</div>`;return}$('current-items').innerHTML=`<table><thead><tr><th>ID</th><th>Tipo</th><th>Título</th><th>Estado</th><th>Atribuído a</th></tr></thead><tbody>${visible.map(i=>`<tr data-assigned-to-me="${i.assigned_to_me}"><td class="id">${esc(i.id)}</td><td>${esc(i.type)}</td><td>${esc(i.title)}</td><td>${esc(i.state)}</td><td>${esc(i.assigned_to)}</td></tr>`).join('')}</tbody></table>`}
 $('filter-my-items').addEventListener('change',()=>renderCurrentItems(currentItemsData));
 $('load-current').onclick=()=>{$('current-items').dataset.loaded='';loadCurrent()};
-$('load-plan').onclick=async()=>{try{status($('plan-status'),'Consultando histórico e Sprints...');$('suggestions-card').classList.add('hidden');const j=await api('/api/plan',config());setConfig(j.config);currentPlan=j.plan;renderPlan(j);status($('plan-status'),'Prévia carregada. Nenhum item foi alterado.','ok')}catch(e){status($('plan-status'),e.message,'error');checkConnection(config())}};
+$('load-plan').onclick=async()=>{try{setStatus($('plan-status'),'Consultando histórico e Sprints...');$('suggestions-card').classList.add('hidden');const j=await api('/api/plan',config());setConfig(j.config);renderPlan(j);setStatus($('plan-status'),'Prévia carregada. Nenhum item foi alterado.','ok')}catch(e){setStatus($('plan-status'),e.message,'error');checkConnection(config())}};
 function renderPlan(j){
   const t=j.plan.target, hist=j.plan.history;
   $('plan-summary').classList.remove('hidden');

@@ -32,6 +32,7 @@ module.exports = defineConfig({
   reporter: [
     ['list'],
     ['html', { open: 'always' }],
+    ['allure-playwright', { resultsDir: 'allure-results' }],
   ],
   use: {
     baseURL: `http://127.0.0.1:${port}`,

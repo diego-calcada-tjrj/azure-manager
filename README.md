@@ -21,6 +21,14 @@ npm run test:e2e
 
 O Playwright inicia o servidor Python automaticamente. Os testes interceptam a API e não precisam de login no Azure nem acessam o `config.json`. Os novos fluxos podem ser adicionados em `tests/e2e/`.
 
+Para exercitar o login real com o Azure CLI e concluir MFA no Chromium visível:
+
+```bash
+npm run test:e2e:login
+```
+
+Esse fluxo usa `az login --use-device-code`, abre a página de autenticação em uma aba do Playwright e aguarda você concluir o login e o MFA. O teste usa uma cópia temporária de `config.json` e simula as consultas do Boards; as credenciais continuam sendo armazenadas pelo Azure CLI no perfil normal do usuário. Requer Azure CLI instalado e organização, projeto e equipe preenchidos.
+
 Instalação oficial do Azure CLI: <https://learn.microsoft.com/cli/azure/install-azure-cli>. Esta aplicação utiliza Azure DevOps Services; a extensão CLI não dá suporte ao Azure DevOps Server.
 
 ## Primeiro uso

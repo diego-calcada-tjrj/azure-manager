@@ -321,23 +321,47 @@ def current_sprint_items(config):
     return {"sprint": sprint_view(current), "items": items, "can_filter_my_items": bool(current_user)}
 
 
-def sprint_plan(config):
+def sprint_plan(config, target_iteration_id=None):
     parsed, current = team_iterations(config)
-    today = date.today()
-    age_days = (today - current["start"]).days
-    if 0 <= age_days < int(config["early_sprint_days"]):
-        target = current
-        rule = f"Sprint corrente: começou há {age_days} dia(s), dentro do limite de {config['early_sprint_days']} dias."
+    if target_iteration_id:
+        target = next((it for it in parsed if str(it.get("id", "")) == str(target_iteration_id)), None)
+        if target is None:
+            raise AppError("A Sprint selecionada não pertence à equipe configurada.")
+        rule = "Sprint selecionada manualmente."
     else:
-        target = next((it for it in parsed if it["start"] > current["start"]), None)
-        if not target:
-            raise AppError("Não há Sprint seguinte cadastrada para esta equipe.")
-        rule = f"Sprint seguinte: a Sprint corrente começou há {age_days} dia(s), fora do limite de {config['early_sprint_days']} dias."
-    historical = [it for it in parsed if it["start"] < target["start"]][-int(config["history_sprints"]):]
-    if len(historical) < int(config["history_sprints"]):
-        raise AppError(f"Foram encontradas apenas {len(historical)} Sprint(s) anterior(es); são necessárias {config['history_sprints']}.")
+        today = date.today()
+        age_days = (today - current["start"]).days
+        if 0 <= age_days < int(config["early_sprint_days"]):
+            target = current
+            rule = f"Sprint corrente: começou há {age_days} dia(s), dentro do limite de {config['early_sprint_days']} dias."
+        else:
+            target = next((it for it in parsed if it["start"] > current["start"]), None)
+            if not target:
+                raise AppError("Não há Sprint seguinte cadastrada para esta equipe.")
+            rule = f"Sprint seguinte: a Sprint corrente começou há {age_days} dia(s), fora do limite de {config['early_sprint_days']} dias."
 
-    return {"target": sprint_view(target), "history": [sprint_view(it) for it in historical], "rule": rule}
+    history_limit = int(config["history_sprints"])
+    historical = [it for it in parsed if it["start"] < target["start"]][-history_limit:]
+    if len(historical) < history_limit:
+        raise AppError(f"Foram encontradas apenas {len(historical)} Sprint(s) anterior(es); são necessárias {history_limit}.")
+
+    choices = []
+    for index, iteration in enumerate(parsed):
+        choice = sprint_view(iteration)
+        choice.update({
+            "id": str(iteration.get("id") or ""),
+            "selectable": bool(iteration.get("id")) and index >= history_limit,
+        })
+        choices.append(choice)
+
+    target_view = sprint_view(target)
+    target_view["id"] = str(target.get("id") or "")
+    return {
+        "target": target_view,
+        "history": [sprint_view(it) for it in historical],
+        "choices": choices,
+        "rule": rule,
+    }
 
 
 def make_wiql(config, paths):
@@ -356,6 +380,7 @@ def build_candidates(config, plan):
     raw = run_az(["boards", "query", "--wiql", wiql, *context_args(config)])
     items = flatten_items(raw)
     history_by_path = {it["path"]: it["name"] for it in plan["history"]}
+    history_position = {it["path"]: index for index, it in enumerate(plan["history"])}
     selected_paths = set(history_by_path)
     items = [item for item in items if item["iteration"] in selected_paths and item["title"]]
     target_raw = run_az(["boards", "query", "--wiql", make_wiql(config, [plan["target"]["path"]]), *context_args(config)])
@@ -373,15 +398,24 @@ def build_candidates(config, plan):
 
     pbi_sprints = defaultdict(set)
     pbi_titles = {}
+    latest_pbi_by_title = {}
     task_sprints = defaultdict(set)
     task_titles = {}
     task_parent_keys = {}
-    for item in items:
+    for source_order, item in enumerate(items):
         key = normalized_title(item["title"])
         sprint = item["iteration"]
         if item["type"] == config["pbi_type"]:
             pbi_sprints[key].add(sprint)
             pbi_titles.setdefault(key, item["title"])
+            try:
+                item_id = int(item["id"])
+            except (TypeError, ValueError):
+                item_id = -1
+            rank = (history_position.get(sprint, -1), item_id, source_order)
+            previous = latest_pbi_by_title.get(key)
+            if previous is None or rank > previous[0]:
+                latest_pbi_by_title[key] = (rank, item)
         elif item["type"] == config["task_type"]:
             parent = parents_by_id.get(str(item["parent"]))
             parent_key = normalized_title(parent["title"]) if parent else ""
@@ -398,7 +432,18 @@ def build_candidates(config, plan):
     for key in sorted(qualifying_pbis, key=lambda k: pbi_titles[k].casefold()):
         if key in existing_pbis:
             continue
-        candidates.append({"key": "pbi:" + key, "kind": "pbi", "title": pbi_titles[key], "type": config["pbi_type"], "occurrences": len(pbi_sprints[key]), "history_count": len(plan["history"]), "children": []})
+        latest_pbi = latest_pbi_by_title[key][1]
+        candidates.append({
+            "key": "pbi:" + key,
+            "kind": "pbi",
+            "title": pbi_titles[key],
+            "type": config["pbi_type"],
+            "occurrences": len(pbi_sprints[key]),
+            "history_count": len(plan["history"]),
+            "last_pbi_sprint": history_by_path[latest_pbi["iteration"]],
+            "last_assigned_to": latest_pbi["assigned_to"] or "Não atribuído",
+            "children": [],
+        })
         parent = candidates[-1]
         for (parent_key, task_key), sprints in sorted(task_sprints.items(), key=lambda pair: task_titles[pair[0]].casefold()):
             if parent_key == key and len(sprints) >= threshold and (parent_key, task_key) not in existing_tasks:
@@ -487,7 +532,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"message": "Login iniciado."})
             elif path == "/api/plan":
                 config = save_config(data)
-                plan = sprint_plan(config)
+                plan = sprint_plan(config, data.get("target_iteration_id"))
                 candidates, item_count = build_candidates(config, plan)
                 self.send_json({"plan": plan, "candidates": candidates, "items_scanned": item_count, "config": config})
             elif path == "/api/current":

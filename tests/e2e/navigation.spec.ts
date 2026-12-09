@@ -33,9 +33,41 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
   await expect(page.locator('#plan-summary')).toContainText('Sprint Selecionada');
   await expect(page.locator('#plan-summary')).not.toContainText('Sprint sugerida');
   const selectedSprintCard = page.locator('#plan-summary > div:nth-child(2)');
-  await expect(selectedSprintCard.locator('small')).toHaveCount(2);
-  await expect(selectedSprintCard.locator('small').nth(1)).toHaveText(/^\d{2}\/[a-zç]{3}\/\d{4}( até \d{2}\/[a-zç]{3}\/\d{4})?$/);
-  await expect(selectedSprintCard.locator('small').nth(1)).toHaveCSS('display', 'block');
+  const selectedSprintControl = selectedSprintCard.getByRole('combobox', { name: 'Sprint Selecionada' });
+  expect(await selectedSprintControl.locator('option').count()).toBeGreaterThan(1);
+  await expect(selectedSprintCard.locator('small')).toHaveCount(1);
+  await expect(selectedSprintCard.locator('small')).toHaveText(/^\d{2}\/[a-zç]{3}\/\d{4}( até \d{2}\/[a-zç]{3}\/\d{4})?$/);
+  await expect(selectedSprintCard.locator('small')).toHaveCSS('display', 'block');
+  const selectedSprintId = await selectedSprintControl.inputValue();
+  const availableSprintOptions = await selectedSprintControl.locator('option').evaluateAll(options =>
+    options.map(element => {
+      const option = element as HTMLOptionElement;
+      return { value: option.value, disabled: option.disabled };
+    }),
+  );
+  const alternateSprintId = availableSprintOptions.find(option => !option.disabled && option.value !== selectedSprintId)?.value;
+  if (!alternateSprintId) throw new Error('Não há outra Sprint com histórico suficiente para selecionar.');
+  const updatedPlanResponsePromise = page.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/plan' && response.request().method() === 'POST',
+  );
+  await selectedSprintControl.selectOption(alternateSprintId);
+  const updatedPlanResponse = await updatedPlanResponsePromise;
+  expect(updatedPlanResponse.ok()).toBe(true);
+  const updatedPlan = await updatedPlanResponse.json() as {
+    plan: { target: { id: string } };
+    candidates: Array<{ last_assigned_to: string; last_pbi_sprint: string }>;
+  };
+  expect(updatedPlan.plan.target.id).toBe(alternateSprintId);
+  expect(updatedPlan.candidates.every(candidate =>
+    typeof candidate.last_assigned_to === 'string' && typeof candidate.last_pbi_sprint === 'string',
+  )).toBe(true);
+  await expect(selectedSprintControl).toHaveValue(alternateSprintId);
+  await expect(page.locator('#candidates')).toHaveAttribute('data-target-iteration-id', alternateSprintId);
+  await expect(page.locator('#plan-status')).toContainText('Prévia carregada.');
+  const displayedPbis = page.locator('#candidates .pbi');
+  for (let index = 0; index < await displayedPbis.count(); index += 1) {
+    await expect(displayedPbis.nth(index).locator('.assigned-to')).toContainText('Assigned To:');
+  }
 
   const settings = page.locator('nav').getByRole('button', { name: 'Configurações', exact: true });
   await settings.click();

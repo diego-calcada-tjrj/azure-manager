@@ -72,6 +72,9 @@
     input:not([type="checkbox"]) { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid #c5d3df; border-radius: 7px; background: #fff; color: var(--ink); }
     input::placeholder { color: #92a2b1; }
     input:not([type="checkbox"]):focus { border-color: var(--blue); outline: 3px solid #0078c829; }
+    select { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid #c5d3df; border-radius: 7px; background: #fff; color: var(--ink); font: inherit; }
+    select:focus-visible { border-color: var(--blue); outline: 3px solid #0078c829; outline-offset: 1px; }
+    #plan-summary select { margin-top: 5px; font-size: 13px; font-weight: 600; }
     .toolbar, .heading-actions { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; margin-top: 17px; }
     .primary { background: var(--action); color: #fff; box-shadow: 0 1px 2px #0c426433; }
     .primary:hover { background: var(--action-strong); }
@@ -199,6 +202,7 @@
     :root[data-theme="dark"] .sensitive-pref,
     :root[data-theme="dark"] .theme-pref { color: #c6d7e5; }
     :root[data-theme="dark"] input:not([type="checkbox"]) { border-color: #40586d; background: #102132; color: var(--ink); }
+    :root[data-theme="dark"] select { border-color: #40586d; background: #102132; color: var(--ink); }
     :root[data-theme="dark"] input::placeholder { color: #8399ad; }
     :root[data-theme="dark"] .secondary { border-color: #354e64; background: #1d354b; color: #d3e4f2; }
     :root[data-theme="dark"] .secondary:hover { border-color: #54738e; background: #27465f; }
@@ -363,7 +367,7 @@
   <div id="command-body" class="command-body" hidden><div id="command-content" class="command-empty">Aguardando comandos…</div></div>
 </section>
 <script>
-const $=id=>document.getElementById(id);const fields=['organization','project','team','area','pbi_type','task_type','history_sprints','recurrence_threshold','early_sprint_days'];let currentItemsData=[],loginPending=false,loginStartedInThisPage=false,authResultHandled=false,connectionRequest=0,connectionTimer=null,sprintsLoaded=false,sprintOlder=3,sprintNewer=3,sprintsLoading=false,hasOlderSprints=true,hasNewerSprints=true,olderLoadGestureActive=false,olderGestureTimer=null,lastTimelineScrollLeft=0;
+const $=id=>document.getElementById(id);const fields=['organization','project','team','area','pbi_type','task_type','history_sprints','recurrence_threshold','early_sprint_days'];let currentItemsData=[],loginPending=false,loginStartedInThisPage=false,authResultHandled=false,connectionRequest=0,connectionTimer=null,sprintsLoaded=false,sprintOlder=3,sprintNewer=3,sprintsLoading=false,hasOlderSprints=true,hasNewerSprints=true,olderLoadGestureActive=false,olderGestureTimer=null,lastTimelineScrollLeft=0,planLoading=false,currentPlanTargetId='';
 $('dark-theme').checked=document.documentElement.dataset.theme==='dark';
 $('dark-theme').addEventListener('change',event=>{
   const theme=event.target.checked?'dark':'light';
@@ -493,19 +497,40 @@ async function loadSprintCapacity(iterationId){const button=[...document.querySe
 function renderCurrentItems(items){const mineOnly=$('filter-my-items').checked,visible=mineOnly?items.filter(item=>item.assigned_to_me):items;$('current-item-count').textContent=mineOnly?`${visible.length} de ${items.length} work item(s) atribuídos a você`:`${items.length} work item(s)`;if(!visible.length){$('current-items').innerHTML=`<div class="empty">${mineOnly?'Nenhum item atribuído a você nesta Sprint.':'Nenhum item encontrado para esta Sprint e área.'}</div>`;return}$('current-items').innerHTML=`<table><thead><tr><th>ID</th><th>Tipo</th><th>Título</th><th>Estado</th><th>Atribuído a</th></tr></thead><tbody>${visible.map(i=>`<tr data-assigned-to-me="${i.assigned_to_me}"><td class="id">${esc(i.id)}</td><td>${esc(i.type)}</td><td>${esc(i.title)}</td><td>${esc(i.state)}</td><td>${esc(i.assigned_to)}</td></tr>`).join('')}</tbody></table>`}
 $('filter-my-items').addEventListener('change',()=>renderCurrentItems(currentItemsData));
 $('load-current').onclick=()=>{$('current-items').dataset.loaded='';loadCurrent()};
-$('load-plan').onclick=async()=>{try{setStatus($('plan-status'),'Consultando histórico e Sprints...');$('suggestions-card').classList.add('hidden');const j=await api('/api/plan',config());setConfig(j.config);renderPlan(j);setStatus($('plan-status'),'Prévia carregada. Nenhum item foi alterado.','ok')}catch(e){setStatus($('plan-status'),e.message,'error');checkConnection(config())}};
+$('load-plan').onclick=()=>loadPlan();
+$('plan-summary').addEventListener('change',event=>{if(event.target.id==='selected-sprint')loadPlan(event.target.value)});
+async function loadPlan(targetIterationId=''){
+  if(planLoading)return;
+  planLoading=true;$('load-plan').disabled=true;$('candidates').setAttribute('aria-busy','true');
+  const selector=$('selected-sprint');if(selector)selector.disabled=true;
+  setStatus($('plan-status'),targetIterationId?'Atualizando sugestões para a Sprint selecionada…':'Consultando histórico e Sprints...');
+  if(!currentPlanTargetId)$('suggestions-card').classList.add('hidden');
+  try{
+    const request=config();if(targetIterationId)request.target_iteration_id=targetIterationId;
+    const j=await api('/api/plan',request);setConfig(j.config);renderPlan(j);currentPlanTargetId=String(j.plan.target.id||'');
+    setStatus($('plan-status'),'Prévia carregada. Nenhum item foi alterado.','ok');
+  }catch(error){
+    if(currentPlanTargetId&&$('selected-sprint'))$('selected-sprint').value=currentPlanTargetId;
+    setStatus($('plan-status'),error.message,'error');checkConnection(config());
+  }finally{
+    planLoading=false;$('load-plan').disabled=false;$('candidates').setAttribute('aria-busy','false');
+    if($('selected-sprint'))$('selected-sprint').disabled=false;
+  }
+}
 function renderPlan(j){
   const t=j.plan.target, hist=j.plan.history;
   $('plan-summary').classList.remove('hidden');
   $('plan-rule').classList.remove('hidden');
   $('suggestions-card').classList.remove('hidden');
-  $('plan-summary').innerHTML=`<div><strong>Área</strong><small>${esc($('area').value)}</small></div><div><strong>Sprint Selecionada</strong><small>${esc(t.name)}</small><small>${esc(formatSprintCompactDate(t.start))}${t.finish?' até '+esc(formatSprintCompactDate(t.finish)):''}</small></div><div><strong>Histórico considerado</strong><small>${hist.map(x=>esc(x.name)).join(' · ')}</small></div>`;
+  const sprintOptions=j.plan.choices.map(s=>`<option value="${esc(s.id)}" ${String(s.id)===String(t.id)?'selected':''} ${s.selectable?'':'disabled'}>${esc(s.name)} · ${esc(formatSprintCompactDate(s.start))}</option>`).join('');
+  $('plan-summary').innerHTML=`<div><strong>Área</strong><small>${esc($('area').value)}</small></div><div><strong>Sprint Selecionada</strong><select id="selected-sprint" aria-label="Sprint Selecionada">${sprintOptions}</select><small>${esc(formatSprintCompactDate(t.start))}${t.finish?' até '+esc(formatSprintCompactDate(t.finish)):''}</small></div><div><strong>Histórico considerado</strong><small>${hist.map(x=>esc(x.name)).join(' · ')}</small></div>`;
   $('plan-rule').textContent=j.plan.rule;
   $('plan-info').textContent=`${j.candidates.length} PBI(s) sugerido(s); ${j.items_scanned} itens históricos lidos. Recorrência: pelo menos ${$('recurrence_threshold').value} de ${$('history_sprints').value} Sprint(s).`;
   const cards=j.candidates.map(p=>{
     const tasks=p.children.map(t=>`<div class="task"><span><span class="title">${esc(t.title)}</span><span class="meta">presente em ${t.occurrences} de ${t.history_count} Sprints</span></span></div>`).join('');
-    return `<article class="pbi"><div class="pbi-head"><div><span class="title">${esc(p.title)}</span><span class="meta">${esc(p.type)} · presente em ${p.occurrences} de ${p.history_count} Sprints · ${p.children.length} Task(s) recorrente(s)</span></div></div>${tasks?`<div class="tasks">${tasks}</div>`:''}</article>`;
+    return `<article class="pbi"><div class="pbi-head"><div><span class="title">${esc(p.title)}</span><span class="meta">${esc(p.type)} · presente em ${p.occurrences} de ${p.history_count} Sprints · ${p.children.length} Task(s) recorrente(s)</span><span class="meta assigned-to">Último PBI: ${esc(p.last_pbi_sprint)} · Assigned To: ${esc(p.last_assigned_to)}</span></div></div>${tasks?`<div class="tasks">${tasks}</div>`:''}</article>`;
   }).join('');
+  $('candidates').dataset.targetIterationId=String(t.id||'');
   $('candidates').innerHTML=cards||'<div class="empty">Nenhum item atingiu o limite configurado de recorrência.</div>';
 }
 pollCommands();

@@ -29,30 +29,32 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
   await sprints.click();
   await expect(page.locator('#page-sprints')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Sprints do time' })).toBeVisible();
-  await expect(page.locator('#sprints-table tbody tr')).not.toHaveCount(0, { timeout: 60_000 });
-  await expect(page.locator('#sprints-table tbody tr.current')).toHaveCount(1);
+  await expect(page.locator('#sprints-timeline .sprint-card')).not.toHaveCount(0, { timeout: 60_000 });
+  await expect(page.locator('#sprints-timeline .sprint-card.current')).toHaveCount(1);
+  await expect(page.locator('#sprints-timeline .sprint-card.current .current-hint')).toHaveText('Você está nesta Sprint');
+  await expect(page.locator('#sprints-timeline .sprint-card time').first()).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/);
   await expect(page.locator('#sprints-loading')).toBeHidden();
   await expect(page.locator('#sprints-table')).toHaveAttribute('aria-busy', 'false');
-  const initialWindowCount = await page.locator('#sprints-table tbody tr').count();
+  const initialWindowCount = await page.locator('#sprints-timeline .sprint-card').count();
   expect(initialWindowCount).toBeGreaterThan(0);
   expect(initialWindowCount).toBeLessThanOrEqual(7);
   await expect(sprints).toHaveAttribute('aria-current', 'page');
 
   const older = page.getByRole('button', { name: 'Carregar todas as anteriores' });
-  const initialCount = await page.locator('#sprints-table tbody tr').count();
+  const initialCount = await page.locator('#sprints-timeline .sprint-card').count();
   if (await older.isEnabled()) {
     await older.click();
     await expect(older).toBeDisabled();
-    await expect.poll(() => page.locator('#sprints-table tbody tr').count()).toBeGreaterThan(initialCount);
+    await expect.poll(() => page.locator('#sprints-timeline .sprint-card').count()).toBeGreaterThan(initialCount);
   }
 
   const newer = page.getByRole('button', { name: 'Carregar todas as próximas' });
-  const beforeNewerCount = await page.locator('#sprints-table tbody tr').count();
+  const beforeNewerCount = await page.locator('#sprints-timeline .sprint-card').count();
   if (await newer.isEnabled()) {
     await newer.click();
     await expect(newer).toBeDisabled();
-    await expect.poll(() => page.locator('#sprints-table tbody tr').count()).toBeGreaterThan(beforeNewerCount);
+    await expect.poll(() => page.locator('#sprints-timeline .sprint-card').count()).toBeGreaterThan(beforeNewerCount);
   }
   const totalSprints = Number((await page.locator('#sprints-count').textContent()).match(/de (\d+) sprints/)[1]);
-  await expect(page.locator('#sprints-table tbody tr')).toHaveCount(totalSprints);
+  await expect(page.locator('#sprints-timeline .sprint-card')).toHaveCount(totalSprints);
 });

@@ -30,6 +30,7 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
   await expect(planning).toHaveAttribute('aria-current', 'page');
   await page.getByRole('button', { name: 'Carregar sugestões' }).click();
   await expect(page.locator('#plan-status')).toContainText('Prévia carregada.', { timeout: 90_000 });
+  await expect(page.getByRole('heading', { name: 'Sugestão de Planejamento' })).toBeVisible();
   await expect(page.locator('#plan-summary')).toContainText('Sprint Selecionada');
   await expect(page.locator('#plan-summary')).not.toContainText('Sprint sugerida');
   const selectedSprintCard = page.locator('#plan-summary > div:nth-child(2)');

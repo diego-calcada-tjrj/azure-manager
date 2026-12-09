@@ -6,6 +6,8 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
   const current = page.locator('nav').getByRole('button', { name: 'Sprint atual', exact: true });
   await expect(page.locator('#page-current')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Sprint atual' })).toBeVisible();
+  await expect(page.locator('#current-summary')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('#current-status')).toContainText('Consulta concluída.');
 
   const planning = page.locator('nav').getByRole('button', { name: 'Criar novo planejamento', exact: true });
   await planning.click();

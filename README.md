@@ -19,7 +19,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Um único comando executa toda a suíte em Chromium visível: navegação, autenticação real do Azure CLI e chamadas reais ao Azure Boards. Quando necessário, conclua senha e MFA na aba aberta pelo Playwright. O teste usa uma cópia temporária de `config.json` para preservar as configurações do projeto; o Azure CLI mantém a sessão no perfil normal do usuário. Requer Azure CLI instalado e organização, projeto e equipe preenchidos.
+Um único comando executa toda a suíte em Chromium visível: navegação e chamadas reais ao Azure Boards. O teste reutiliza a sessão real do Azure CLI e só abre o login/MFA se o Boards indicar que ela expirou. Ele usa uma cópia temporária de `config.json` para preservar as configurações do projeto; a sessão do Azure CLI permanece no perfil normal do usuário. Requer Azure CLI instalado e organização, projeto e equipe preenchidos.
 
 Instalação oficial do Azure CLI: <https://learn.microsoft.com/cli/azure/install-azure-cli>. Esta aplicação utiliza Azure DevOps Services; a extensão CLI não dá suporte ao Azure DevOps Server.
 

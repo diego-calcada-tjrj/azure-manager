@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const { test, expect } = require('@playwright/test');
 
-test('conclui o login real do Azure CLI com o navegador do Playwright', async ({ page }) => {
+test('valida o acesso real ao Boards e autentica se necessário', async ({ page }) => {
   test.setTimeout(10 * 60 * 1000);
 
   await page.goto('/');
@@ -11,42 +11,50 @@ test('conclui o login real do Azure CLI com o navegador do Playwright', async ({
   expect(initial.config.project, 'Configure o projeto em config.json.').toBeTruthy();
   expect(initial.config.team, 'Configure a equipe em config.json.').toBeTruthy();
 
-  await page.locator('nav').getByRole('button', { name: 'Configurações', exact: true }).click();
-  await page.getByRole('button', { name: 'Entrar com Microsoft' }).click();
-  await expect(page.locator('#auth-box')).toBeVisible();
-
-  const authUrlFile = process.env.PLAYWRIGHT_AUTH_URL_FILE;
-  expect(authUrlFile).toBeTruthy();
-  await expect.poll(() => {
-    try {
-      return fs.readFileSync(authUrlFile, 'utf8').trim();
-    } catch {
-      return '';
-    }
-  }, {
+  const connection = page.locator('#connection-bar');
+  await expect.poll(() => connection.getAttribute('data-state'), {
     timeout: 90_000,
-    message: 'Aguardando o Azure CLI iniciar o fluxo de autenticação no navegador.',
-  }).toMatch(/^https:\/\//i);
+    message: 'Aguardando a validação real do Azure Boards.',
+  }).not.toBe('checking');
 
-  const authorizationUrl = fs.readFileSync(authUrlFile, 'utf8').trim();
-  expect(new URL(authorizationUrl).protocol).toBe('https:');
+  if (await connection.getAttribute('data-state') === 'login_required') {
+    await page.locator('nav').getByRole('button', { name: 'Configurações', exact: true }).click();
+    await page.getByRole('button', { name: 'Entrar com Microsoft' }).click();
+    await expect(page.locator('#auth-box')).toBeVisible();
 
-  console.log('A URL real de autorização abriu no Chromium. Conclua nela o login e o MFA.');
-  const signInPage = await page.context().newPage();
-  await signInPage.goto(authorizationUrl);
+    const authUrlFile = process.env.PLAYWRIGHT_AUTH_URL_FILE;
+    expect(authUrlFile).toBeTruthy();
+    await expect.poll(() => {
+      try {
+        return fs.readFileSync(authUrlFile, 'utf8').trim();
+      } catch {
+        return '';
+      }
+    }, {
+      timeout: 90_000,
+      message: 'Aguardando o Azure CLI iniciar o fluxo de autenticação no navegador.',
+    }).toMatch(/^https:\/\//i);
 
-  await expect.poll(async () => page.evaluate(async () => {
-    const { auth } = await (await fetch('/api/status')).json();
-    if (auth.running) return 'running';
-    if (auth.success === true) return 'success';
-    if (auth.success === false) return 'failed';
-    return 'not-started';
-  }), {
-    timeout: 10 * 60 * 1000,
-    intervals: [1_000, 2_500, 5_000],
-    message: 'Conclua o login e a verificação MFA na aba Microsoft do Chromium.',
-  }).toBe('success');
+    const authorizationUrl = fs.readFileSync(authUrlFile, 'utf8').trim();
+    expect(new URL(authorizationUrl).protocol).toBe('https:');
+    console.log('Conclua o login e o MFA na aba Microsoft do Chromium.');
+    const signInPage = await page.context().newPage();
+    await signInPage.goto(authorizationUrl);
 
-  await expect(page.locator('#settings-status')).toContainText('Login concluído');
-  await signInPage.close();
+    await expect.poll(async () => page.evaluate(async () => {
+      const { auth } = await (await fetch('/api/status')).json();
+      if (auth.running) return 'running';
+      if (auth.success === true) return 'success';
+      if (auth.success === false) return 'failed';
+      return 'not-started';
+    }), {
+      timeout: 10 * 60 * 1000,
+      intervals: [1_000, 2_500, 5_000],
+      message: 'Conclua o login e a verificação MFA na aba Microsoft do Chromium.',
+    }).toBe('success');
+
+    await signInPage.close();
+  }
+
+  await expect(connection).toHaveAttribute('data-state', 'connected', { timeout: 90_000 });
 });

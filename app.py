@@ -219,16 +219,19 @@ def team_iterations(config):
     iterations = raw if isinstance(raw, list) else raw.get("value", []) if isinstance(raw, dict) else []
     parsed = []
     for item in iterations:
-        start = parse_day(item.get("startDate") or item.get("start_date"))
-        finish = parse_day(item.get("finishDate") or item.get("finish_date"))
+        attributes = item.get("attributes") if isinstance(item.get("attributes"), dict) else {}
+        start = parse_day(attributes.get("startDate") or item.get("startDate") or item.get("start_date"))
+        finish = parse_day(attributes.get("finishDate") or item.get("finishDate") or item.get("finish_date"))
         if not item.get("path") or not start:
             continue
-        parsed.append({**item, "start": start, "finish": finish, "path": item["path"]})
+        timeframe = attributes.get("timeFrame") or item.get("timeFrame") or ""
+        parsed.append({**item, "timeFrame": timeframe, "start": start, "finish": finish, "path": item["path"]})
     parsed.sort(key=lambda it: it["start"])
     today = date.today()
     current = next((it for it in parsed if str(it.get("timeFrame", "")).lower() == "current"), None)
     if current is None:
-        current = next((it for it in parsed if it["start"] <= today and (not it["finish"] or today <= it["finish"])), None)
+        in_range = [it for it in parsed if it["start"] <= today and (not it["finish"] or today <= it["finish"])]
+        current = max(in_range, key=lambda it: it["start"], default=None)
     if current is None:
         raise AppError("Não foi possível identificar a Sprint corrente da equipe. Verifique as iterações e suas datas no Azure Boards.")
     return parsed, current
@@ -340,7 +343,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            # The browser can leave while a real Azure CLI request is finishing.
+            # The client is gone, so there is no response to send in that case.
+            pass
 
     def body_json(self):
         size = int(self.headers.get("Content-Length", "0"))

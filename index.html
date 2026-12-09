@@ -320,11 +320,11 @@ let observedApplicationVersion='';
 async function pollApplicationVersion(){try{const response=await fetch('/api/version',{cache:'no-store'});if(response.ok){const version=JSON.stringify(await response.json());if(observedApplicationVersion&&version!==observedApplicationVersion){window.location.reload();return}observedApplicationVersion=version}}catch{}setTimeout(pollApplicationVersion,1500)}
 function showPage(name){document.querySelectorAll('.page').forEach(p=>{const active=p.id==='page-'+name;p.hidden=!active;p.classList.toggle('hidden',!active)});document.querySelectorAll('.nav-item').forEach(b=>{const active=b.dataset.page===name;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(name==='current')loadCurrent();if(name==='sprints'&&!sprintsLoaded)loadSprints()}
 document.querySelector('nav').addEventListener('click',event=>{const button=event.target.closest('button[data-page]');if(button){event.preventDefault();showPage(button.dataset.page)}});
-function paintConnection(state,detail){
+function paintConnection(state,detail,userName=''){
   const bar=$('connection-bar'),title=$('connection-title'),button=$('connection-action');
   const labels={connected:'Conectado ao Azure Boards',checking:'Verificando acesso…',auth_pending:'Login em andamento…',configure:'Configuração pendente',cli_missing:'Azure CLI não encontrado',login_required:'Login necessário',login_blocked:'Login bloqueado pela organização',permission_denied:'Sem acesso ao projeto ou equipe',auth_failed:'Não foi possível concluir o login',error:'Não foi possível verificar o acesso'};
   const actions={connected:['Verificar agora','check'],checking:['Verificando…','disabled'],auth_pending:['Aguardando login…','disabled'],configure:['Configurar','settings'],cli_missing:['Ver instruções','settings'],login_required:['Entrar com Microsoft','login'],login_blocked:['Ver detalhes','settings'],permission_denied:['Ver configurações','settings'],auth_failed:['Ver detalhes','settings'],error:['Tentar novamente','check']};
-  bar.dataset.state=state;title.textContent=labels[state]||'Estado da conexão';$('connection-detail').textContent=detail||'';
+  bar.dataset.state=state;title.textContent=state==='connected'&&userName?`${labels[state]} · ${userName}`:labels[state]||'Estado da conexão';$('connection-detail').textContent=detail||'';
   button.textContent=actions[state][0];button.dataset.action=actions[state][1];button.disabled=actions[state][1]==='disabled';
 }
 function scheduleConnectionCheck(){clearTimeout(connectionTimer);connectionTimer=setTimeout(()=>{if(document.visibilityState==='visible')checkConnection();else scheduleConnectionCheck()},60000)}
@@ -332,7 +332,7 @@ async function checkConnection(values=config()){
   if(loginPending){paintConnection('auth_pending','Conclua o login iniciado pelo Azure CLI.');return}
   const request=++connectionRequest;clearTimeout(connectionTimer);
   paintConnection('checking','Validando a sessão e o acesso às iterações da equipe.');
-  try{const result=await api('/api/connection',values);if(request!==connectionRequest)return;paintConnection(result.state,result.detail);scheduleConnectionCheck()}
+  try{const result=await api('/api/connection',values);if(request!==connectionRequest)return;paintConnection(result.state,result.detail,result.user_name);scheduleConnectionCheck()}
   catch(e){if(request!==connectionRequest)return;paintConnection('error',e.message);scheduleConnectionCheck()}
 }
 async function startLogin(){

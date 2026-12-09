@@ -57,4 +57,5 @@ test('valida o acesso real ao Boards e autentica se necessário', async ({ page 
   }
 
   await expect(connection).toHaveAttribute('data-state', 'connected', { timeout: 90_000 });
+  await expect(page.locator('#connection-title')).toHaveText(/^Conectado ao Azure Boards · .+$/);
 });

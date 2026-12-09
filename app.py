@@ -128,7 +128,15 @@ def connection_status(config):
         return {"state": "configure", "detail": "Informe organização, projeto e equipe em Configurações."}
     try:
         run_az(["boards", "iteration", "team", "list", "--team", config["team"], *context_args(config)], timeout=120)
-        return {"state": "connected", "detail": f"Acesso confirmado · {config['project']} / {config['team']}"}
+        try:
+            user_name = run_az(["account", "show", "--query", "user.name", "--output", "json"])
+        except AppError:
+            user_name = ""
+        return {
+            "state": "connected",
+            "detail": f"Acesso confirmado · {config['project']} / {config['team']}",
+            "user_name": user_name.strip() if isinstance(user_name, str) else "",
+        }
     except AppError as exc:
         message = str(exc)
         lower = message.lower()

@@ -42,6 +42,20 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
   await expect(page.locator('#page-settings')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Configurações' })).toBeVisible();
   await expect(settings).toHaveAttribute('aria-current', 'page');
+  const darkTheme = page.getByRole('checkbox', { name: /Usar tema escuro/ });
+  await expect(darkTheme).not.toBeChecked();
+  await darkTheme.check();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(14, 26, 39)');
+  expect(await page.evaluate(() => localStorage.getItem('app-theme'))).toBe('dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await settings.click();
+  const persistedDarkTheme = page.getByRole('checkbox', { name: /Usar tema escuro/ });
+  await expect(persistedDarkTheme).toBeChecked();
+  await persistedDarkTheme.uncheck();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(await page.evaluate(() => localStorage.getItem('app-theme'))).toBe('light');
 
   await current.click();
   await expect(page.locator('#page-current')).toBeVisible();

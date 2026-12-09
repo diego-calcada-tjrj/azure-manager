@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+  <script>try{if(localStorage.getItem('app-theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
   <title>Azure Sprint Planner</title>
   <style>
     :root {
@@ -10,6 +11,8 @@
       --navy-deep: #0c2743;
       --blue: #006fba;
       --blue-strong: #005b99;
+      --action: #006fba;
+      --action-strong: #005b99;
       --blue-pale: #e8f3fb;
       --green: #16724b;
       --green-pale: #e9f5ee;
@@ -22,6 +25,25 @@
       --surface: #fff;
       --surface-soft: #f8fafc;
       --radius: 12px;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --navy: #d9e9f7;
+      --navy-deep: #091c2e;
+      --blue: #71bced;
+      --blue-strong: #9bd3f7;
+      --action: #0867a5;
+      --action-strong: #075487;
+      --blue-pale: #193750;
+      --green: #65cf98;
+      --green-pale: #1a3c30;
+      --red: #ff929a;
+      --ink: #e0e9f1;
+      --muted: #9db0c1;
+      --line: #2b4155;
+      --canvas: #0e1a27;
+      --surface: #142536;
+      --surface-soft: #192c3e;
     }
     * { box-sizing: border-box; }
     body { margin: 0; padding-bottom: 54px; background: var(--canvas); color: var(--ink); font: 15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; }
@@ -51,8 +73,8 @@
     input::placeholder { color: #92a2b1; }
     input:not([type="checkbox"]):focus { border-color: var(--blue); outline: 3px solid #0078c829; }
     .toolbar, .heading-actions { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; margin-top: 17px; }
-    .primary { background: var(--blue); color: #fff; box-shadow: 0 1px 2px #0c426433; }
-    .primary:hover { background: var(--blue-strong); }
+    .primary { background: var(--action); color: #fff; box-shadow: 0 1px 2px #0c426433; }
+    .primary:hover { background: var(--action-strong); }
     .secondary { border: 1px solid #d5e2ec; background: #f3f7fa; color: #254b6a; }
     .secondary:hover { border-color: #b9cede; background: #e9f1f7; }
     .quiet { padding: 7px 10px; background: transparent; color: var(--blue); }
@@ -167,6 +189,59 @@
     .command-state.success { color: #6dd5a0; }
     .command-state.error { color: #ff8989; }
     .command-state.running { color: #f2c45c; }
+    :root[data-theme="dark"] body { color: var(--ink); }
+    :root[data-theme="dark"] .card,
+    :root[data-theme="dark"] .connection-bar,
+    :root[data-theme="dark"] .sprint-card-content,
+    :root[data-theme="dark"] .pbi { background: var(--surface); box-shadow: 0 3px 14px #0000001c; }
+    :root[data-theme="dark"] label,
+    :root[data-theme="dark"] .current-filter,
+    :root[data-theme="dark"] .sensitive-pref,
+    :root[data-theme="dark"] .theme-pref { color: #c6d7e5; }
+    :root[data-theme="dark"] input:not([type="checkbox"]) { border-color: #40586d; background: #102132; color: var(--ink); }
+    :root[data-theme="dark"] input::placeholder { color: #8399ad; }
+    :root[data-theme="dark"] .secondary { border-color: #354e64; background: #1d354b; color: #d3e4f2; }
+    :root[data-theme="dark"] .secondary:hover { border-color: #54738e; background: #27465f; }
+    :root[data-theme="dark"] .connection-bar { border-color: #30475b; }
+    :root[data-theme="dark"] .connection-bar[data-state="connected"] { border-color: #285640; background: #142b27; }
+    :root[data-theme="dark"] .connection-bar[data-state="login_required"],
+    :root[data-theme="dark"] .connection-bar[data-state="login_blocked"],
+    :root[data-theme="dark"] .connection-bar[data-state="permission_denied"],
+    :root[data-theme="dark"] .connection-bar[data-state="cli_missing"],
+    :root[data-theme="dark"] .connection-bar[data-state="auth_failed"] { border-color: #623b45; background: #2b202a; }
+    :root[data-theme="dark"] .summary { border-color: #2c4357; background: #2c4357; }
+    :root[data-theme="dark"] .summary > div { background: #182c3e; }
+    :root[data-theme="dark"] .notice { border-left-color: #d49b37; background: #342d20; color: #f2d89e; }
+    :root[data-theme="dark"] .table-wrap { border-color: #2a4053; }
+    :root[data-theme="dark"] th { background: #1b3043; color: #b8cbd9; }
+    :root[data-theme="dark"] td { color: #d1dde7; }
+    :root[data-theme="dark"] th,
+    :root[data-theme="dark"] td { border-bottom-color: #293e51; }
+    :root[data-theme="dark"] tbody tr:hover { background: #1a3042; }
+    :root[data-theme="dark"] pre { border-color: #30475b; background: #102132; color: #dbe6ef; }
+    :root[data-theme="dark"] .pbi { border-color: #2b4155; }
+    :root[data-theme="dark"] .pbi-head { background: #192c3d; }
+    :root[data-theme="dark"] .task { border-bottom-color: #293e51; }
+    :root[data-theme="dark"] .timeline-scroll { scrollbar-color: #526d84 #172a3b; }
+    :root[data-theme="dark"] .sprint-timeline::before { background: #40566a; }
+    :root[data-theme="dark"] .sprint-card::before { border-color: var(--canvas); }
+    :root[data-theme="dark"] .sprint-card.current .sprint-card-content { border-color: #3989bd; background: #172f43; }
+    :root[data-theme="dark"] .sprint-card.future .sprint-card-content { border-color: #315b49; }
+    :root[data-theme="dark"] .sprint-badge { background: #263a4c; color: #bfd0de; }
+    :root[data-theme="dark"] .sprint-badge.current { background: #1d4561; color: #a8ddfb; }
+    :root[data-theme="dark"] .sprint-badge.future { background: #1c4032; color: #9fe0bb; }
+    :root[data-theme="dark"] .sprint-dates { color: #bfd0de; }
+    :root[data-theme="dark"] .current-hint { color: #a8ddfb; }
+    :root[data-theme="dark"] .capacity-toggle { color: #83c8f1; }
+    :root[data-theme="dark"] .capacity-toggle:hover { background: #1b3c56; }
+    :root[data-theme="dark"] .capacity-panel { border-top-color: #30475b; }
+    :root[data-theme="dark"] .capacity-stat { background: #1c3042; }
+    :root[data-theme="dark"] .team-days-off ul { color: #c3d3df; }
+    :root[data-theme="dark"] .command-dock { border-top-color: #294158; background: #091725; }
+    :root[data-theme="dark"] .command-body { border-top-color: #294158; }
+    :root[data-theme="dark"] .command-table th { background: #13283b; }
+    :root[data-theme="dark"] .command-table th,
+    :root[data-theme="dark"] .command-table td { border-bottom-color: #263c50; }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
     @media (max-width: 900px) {
       .layout { grid-template-columns: 1fr; }
@@ -267,6 +342,7 @@
           <div><label for="recurrence_threshold">Ocorrências mínimas</label><input id="recurrence_threshold" type="number" min="1" max="12"></div>
           <div><label for="early_sprint_days">Limite para usar a Sprint corrente (dias)</label><input id="early_sprint_days" type="number" min="0" max="30"></div>
         </div>
+        <label class="theme-pref sensitive-pref"><input id="dark-theme" type="checkbox"><span>Usar tema escuro<small>Aplica a aparência escura neste navegador.</small></span></label>
         <label class="sensitive-pref"><input id="show-sensitive-commands" type="checkbox"><span>Exibir informações sensíveis no console<small>Mostra organização, projeto, equipe e o texto das consultas WIQL.</small></span></label>
         <div class="toolbar"><button id="save-settings" class="primary">Salvar configurações</button><button id="login" class="secondary">Entrar com Microsoft</button><span id="settings-status" class="status"></span></div>
         <div id="auth-box" class="hidden"><p class="status">Conclua a autenticação ou o MFA na página aberta pelo Azure CLI. Se for solicitado um código de dispositivo, a instrução aparece abaixo:</p><pre id="auth-output"></pre></div>
@@ -288,6 +364,12 @@
 </section>
 <script>
 const $=id=>document.getElementById(id);const fields=['organization','project','team','area','pbi_type','task_type','history_sprints','recurrence_threshold','early_sprint_days'];let currentPlan=null,currentItemsData=[],loginPending=false,loginStartedInThisPage=false,authResultHandled=false,connectionRequest=0,connectionTimer=null,sprintsLoaded=false,sprintOlder=3,sprintNewer=3,sprintsLoading=false,hasOlderSprints=true,hasNewerSprints=true,olderLoadGestureActive=false,olderGestureTimer=null,lastTimelineScrollLeft=0;
+$('dark-theme').checked=document.documentElement.dataset.theme==='dark';
+$('dark-theme').addEventListener('change',event=>{
+  const theme=event.target.checked?'dark':'light';
+  document.documentElement.dataset.theme=theme;
+  try{localStorage.setItem('app-theme',theme)}catch{}
+});
 function config(){const c={};for(const f of fields)c[f]=$(f).value;for(const f of ['history_sprints','recurrence_threshold','early_sprint_days'])c[f]=Number(c[f]);return c}
 function setConfig(c){for(const f of fields)if(c[f]!==undefined)$(f).value=c[f]}
 async function api(path,data){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Falha na operação');return j}

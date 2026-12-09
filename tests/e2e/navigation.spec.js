@@ -33,6 +33,11 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
   await expect(page.locator('#sprints-timeline .sprint-card.current')).toHaveCount(1);
   await expect(page.locator('#sprints-timeline .sprint-card.current .current-hint')).toHaveText('Você está nesta Sprint');
   await expect(page.locator('#sprints-timeline .sprint-card time').first()).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/);
+  const currentCapacity = page.locator('#sprints-timeline .sprint-card.current');
+  await expect(currentCapacity.locator('.capacity-grid .capacity-stat')).toHaveCount(3, { timeout: 60_000 });
+  await expect(currentCapacity.locator('.team-days-off strong')).toHaveText('Dias de folga do time');
+  const loggedCapacityCommands = await page.evaluate(async () => (await (await fetch('/api/commands')).json()).commands);
+  expect(loggedCapacityCommands.some(command => command.command.includes('--resource capacities') && command.command.includes('project=<redigido>'))).toBe(true);
   await expect(page.locator('#sprints-loading')).toBeHidden();
   await expect(page.locator('#sprints-table')).toHaveAttribute('aria-busy', 'false');
   const initialWindowCount = await page.locator('#sprints-timeline .sprint-card').count();

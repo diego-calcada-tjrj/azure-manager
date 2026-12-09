@@ -77,6 +77,9 @@ def display_command(args, redact=True):
             safe.append(redact_next)
             redact_next = None
             continue
+        if arg.startswith(("project=", "team=")):
+            safe.append(arg.split("=", 1)[0] + "=<redigido>")
+            continue
         if arg in ("--org", "--project", "--team"):
             safe.append(arg)
             redact_next = "<redigido>"
@@ -252,13 +255,36 @@ def sprint_window(config, older=3, newer=3):
     rows = []
     for index, item in enumerate(iterations[start:end], start):
         position = "current" if index == current_index else "past" if index < current_index else "future"
-        rows.append({**sprint_view(item), "position": position})
+        rows.append({**sprint_view(item), "id": item.get("id"), "position": position})
     return {
         "sprints": rows,
         "current_path": current["path"],
         "has_older": start > 0,
         "has_newer": end < len(iterations),
         "total": len(iterations),
+    }
+
+
+def sprint_capacity(config, iteration_id):
+    if not re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", str(iteration_id or "")):
+        raise AppError("Identificador de Sprint inválido.")
+    iterations, _ = team_iterations(config)
+    if not any(str(item.get("id", "")).lower() == iteration_id.lower() for item in iterations):
+        raise AppError("A Sprint informada não pertence à equipe configurada.")
+
+    route = ["--route-parameters", f"project={config['project']}", f"team={config['team']}", f"iterationId={iteration_id}"]
+    def get_work_resource(resource):
+        invoke_context = ["--org", config["organization"], "--output", "json"]
+        return run_az(["devops", "invoke", "--area", "work", "--resource", resource, *route, "--api-version", "7.1", *invoke_context]) or {}
+
+    capacity = get_work_resource("capacities")
+    days_off = get_work_resource("teamdaysoff")
+    members = capacity.get("teamMembers", []) if isinstance(capacity, dict) else []
+    return {
+        "total_capacity_per_day": capacity.get("totalCapacityPerDay", 0),
+        "total_individual_days_off": capacity.get("totalDaysOff", 0),
+        "members_with_capacity": len(members),
+        "team_days_off": days_off.get("daysOff", []) if isinstance(days_off, dict) else [],
     }
 
 
@@ -442,6 +468,9 @@ class Handler(BaseHTTPRequestHandler):
                 older = int(data.get("older", 3))
                 newer = int(data.get("newer", 3))
                 self.send_json(sprint_window(config, older, newer))
+            elif path == "/api/sprint-capacity":
+                config = save_config(data)
+                self.send_json(sprint_capacity(config, data.get("iteration_id")))
             else:
                 self.send_error(404)
         except AppError as exc:

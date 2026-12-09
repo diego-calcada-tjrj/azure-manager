@@ -28,7 +28,7 @@ Instalação oficial do Azure CLI: <https://learn.microsoft.com/cli/azure/instal
 1. Em **Configurações**, informe a URL da organização, o projeto e o nome da equipe do Azure Boards.
 2. Confirme o caminho `eproc\eproc\DIDEP` e o tipo de item de backlog do processo do projeto (`Product Backlog Item` ou `User Story`, por exemplo); salve as configurações.
 3. A faixa de conexão, visível em todas as telas, indica se o acesso está válido. Se necessário, clique em **Entrar com Microsoft** para autenticar pelo Azure CLI.
-4. Use **Sprint atual** para consultar os itens da Sprint corrente, **Sprints do time** para navegar pelo calendário (três anteriores e três próximas inicialmente, com ações para carregar todo o histórico ou futuro), ou **Criar novo planejamento** para ver a Sprint sugerida e os itens recorrentes.
+4. Use **Sprint atual** para consultar os itens da Sprint corrente, **Sprints do time** para navegar pelo calendário (três anteriores e três próximas inicialmente, com ações para carregar todo o histórico ou futuro) e abrir, em cada Sprint, a capacidade agregada e os dias de folga da equipe consultados no Azure Boards. Use **Criar novo planejamento** para ver a Sprint sugerida e os itens recorrentes.
 
 O login usa `az login --allow-no-subscriptions`, permitindo que o Azure CLI escolha o fluxo interativo padrão. O parâmetro permite autenticar uma conta sem assinatura Azure; ele não substitui permissões no Azure DevOps. A faixa testa o acesso listando as iterações da equipe, diferenciando login necessário de falta de permissão. O Azure CLI mantém a sessão para reutilização entre consultas.
 

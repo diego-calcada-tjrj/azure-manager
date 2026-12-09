@@ -77,4 +77,13 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
   }
   const totalSprints = Number((await page.locator('#sprints-count').textContent()).match(/de (\d+) sprints/)[1]);
   await expect(page.locator('#sprints-timeline .sprint-card')).toHaveCount(totalSprints);
+
+  const sidebar = page.locator('.sidebar');
+  await expect(sidebar).toHaveCSS('position', 'sticky');
+  for (const viewport of [{ width: 1280, height: 480 }, { width: 390, height: 480 }]) {
+    await page.setViewportSize(viewport);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await expect.poll(() => sidebar.evaluate(element => Math.round(element.getBoundingClientRect().top))).toBe(0);
+  }
 });

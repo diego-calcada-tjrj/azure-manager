@@ -25,6 +25,10 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
   await expect(page.locator('#plan-status')).toContainText('Prévia carregada.', { timeout: 90_000 });
   await expect(page.locator('#plan-summary')).toContainText('Sprint Selecionada');
   await expect(page.locator('#plan-summary')).not.toContainText('Sprint sugerida');
+  const selectedSprintCard = page.locator('#plan-summary > div:nth-child(2)');
+  await expect(selectedSprintCard.locator('small')).toHaveCount(2);
+  await expect(selectedSprintCard.locator('small').nth(1)).toHaveText(/^\d{2}\/[a-zç]{3}\/\d{4}( até \d{2}\/[a-zç]{3}\/\d{4})?$/);
+  await expect(selectedSprintCard.locator('small').nth(1)).toHaveCSS('display', 'block');
 
   const settings = page.locator('nav').getByRole('button', { name: 'Configurações', exact: true });
   await settings.click();

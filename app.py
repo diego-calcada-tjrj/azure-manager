@@ -321,6 +321,14 @@ def current_sprint_items(config):
     return {"sprint": sprint_view(current), "items": items, "can_filter_my_items": bool(current_user)}
 
 
+def authenticated_azure_user():
+    try:
+        user = run_az(["account", "show", "--query", "user.name", "--output", "json"])
+    except AppError:
+        return ""
+    return user.strip() if isinstance(user, str) else ""
+
+
 def sprint_plan(config, target_iteration_id=None):
     parsed, current = team_iterations(config)
     if target_iteration_id:
@@ -364,19 +372,20 @@ def sprint_plan(config, target_iteration_id=None):
     }
 
 
-def make_wiql(config, paths):
+def make_wiql(config, paths, assigned_to_me=False):
     def lit(value):
         return "'" + value.replace("'", "''") + "'"
     iteration = ", ".join(lit(path) for path in paths)
     area = config["area"].replace("'", "''")
+    assigned_filter = " AND [System.AssignedTo] = @Me" if assigned_to_me else ""
     return ("SELECT [System.Id], [System.Title], [System.WorkItemType], [System.IterationPath], "
             "[System.AreaPath], [System.Parent], [System.State], [System.AssignedTo] FROM WorkItems WHERE "
             f"[System.AreaPath] UNDER '{area}' AND [System.IterationPath] IN ({iteration}) "
-            "AND [System.WorkItemType] <> ''")
+            "AND [System.WorkItemType] <> ''" + assigned_filter)
 
 
 def build_candidates(config, plan):
-    wiql = make_wiql(config, [it["path"] for it in plan["history"]])
+    wiql = make_wiql(config, [it["path"] for it in plan["history"]], assigned_to_me=True)
     raw = run_az(["boards", "query", "--wiql", wiql, *context_args(config)])
     items = flatten_items(raw)
     history_by_path = {it["path"]: it["name"] for it in plan["history"]}
@@ -533,8 +542,11 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/plan":
                 config = save_config(data)
                 plan = sprint_plan(config, data.get("target_iteration_id"))
+                assigned_to_user = authenticated_azure_user()
+                if not assigned_to_user:
+                    raise AppError("Não foi possível identificar sua conta autenticada no Azure CLI para filtrar o histórico pelos itens atribuídos a você.")
                 candidates, item_count = build_candidates(config, plan)
-                self.send_json({"plan": plan, "candidates": candidates, "items_scanned": item_count, "config": config})
+                self.send_json({"plan": plan, "candidates": candidates, "items_scanned": item_count, "assigned_to_user": assigned_to_user, "config": config})
             elif path == "/api/current":
                 config = save_config(data)
                 self.send_json({**current_sprint_items(config), "area": config["area"]})

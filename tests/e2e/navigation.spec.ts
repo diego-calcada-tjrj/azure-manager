@@ -56,9 +56,12 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
   expect(updatedPlanResponse.ok()).toBe(true);
   const updatedPlan = await updatedPlanResponse.json() as {
     plan: { target: { id: string } };
+    assigned_to_user: string;
     candidates: Array<{ last_assigned_to: string; last_pbi_sprint: string }>;
   };
   expect(updatedPlan.plan.target.id).toBe(alternateSprintId);
+  expect(updatedPlan.assigned_to_user.trim()).not.toBe('');
+  await expect(page.locator('#plan-info')).toContainText(`atribuídos a ${updatedPlan.assigned_to_user}`);
   expect(updatedPlan.candidates.every(candidate =>
     typeof candidate.last_assigned_to === 'string' && typeof candidate.last_pbi_sprint === 'string',
   )).toBe(true);

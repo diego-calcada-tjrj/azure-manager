@@ -9,6 +9,18 @@ Aplicação local para consultar o Azure Boards e sugerir PBI's e Tasks recorren
 
 A aplicação abre `http://127.0.0.1:8765` no navegador. Python 3.10 ou superior e Azure CLI precisam estar instalados. O programa não instala softwares no computador. A extensão `azure-devops` do Azure CLI é instalada automaticamente pelo próprio CLI na primeira operação que a utiliza.
 
+## Testes de interface
+
+Os testes E2E usam Playwright Test e Chromium. Instale Node.js 20 ou superior e execute na pasta do projeto:
+
+```bash
+npm install
+npx playwright install chromium
+npm run test:e2e
+```
+
+O Playwright inicia o servidor Python automaticamente. Os testes interceptam a API e não precisam de login no Azure nem acessam o `config.json`. Os novos fluxos podem ser adicionados em `tests/e2e/`.
+
 Instalação oficial do Azure CLI: <https://learn.microsoft.com/cli/azure/install-azure-cli>. Esta aplicação utiliza Azure DevOps Services; a extensão CLI não dá suporte ao Azure DevOps Server.
 
 ## Primeiro uso

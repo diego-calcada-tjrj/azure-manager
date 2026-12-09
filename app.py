@@ -426,7 +426,8 @@ def main():
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}"
     print(f"Azure Sprint Planner disponível em {url} (Ctrl+C para encerrar)")
-    threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+    if os.environ.get("AZURE_PLANNER_NO_BROWSER") != "1":
+        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

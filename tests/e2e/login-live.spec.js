@@ -38,6 +38,7 @@ test('conclui o login real do Azure CLI com o navegador do Playwright', async ({
   expect(new URL(authorizationUrl).protocol).toBe('https:');
 
   // Abre a URL de autorização real gerada pelo Azure CLI no Chromium do Playwright.
+  console.log('A URL de autorização real abriu no Chromium. Conclua nela o login e o MFA.');
   const signInPage = await page.context().newPage();
   await signInPage.goto(authorizationUrl);
 

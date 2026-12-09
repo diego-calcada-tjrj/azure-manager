@@ -8,7 +8,7 @@ const port = liveLogin ? 8766 : 8767;
 const temporaryDir = fs.mkdtempSync(path.join(os.tmpdir(), 'azure-planner-playwright-'));
 const temporaryConfig = path.join(temporaryDir, 'config.json');
 const sourceConfig = path.join(__dirname, 'config.json');
-const authUrlFile = path.join(temporaryDir, 'authorization-url.txt');
+const authUrlFile = process.env.PLAYWRIGHT_AUTH_URL_FILE || path.join(temporaryDir, 'authorization-url.txt');
 const browserBridge = path.join(temporaryDir, 'playwright-browser.sh');
 
 if (fs.existsSync(sourceConfig)) fs.copyFileSync(sourceConfig, temporaryConfig);

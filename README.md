@@ -27,7 +27,7 @@ Para exercitar o login real com o Azure CLI e concluir MFA no Chromium visível:
 npm run test:e2e:login
 ```
 
-Esse fluxo usa `az login --use-device-code`, abre a página de autenticação em uma aba do Playwright e aguarda você concluir o login e o MFA. O teste usa uma cópia temporária de `config.json` e simula as consultas do Boards; as credenciais continuam sendo armazenadas pelo Azure CLI no perfil normal do usuário. Requer Azure CLI instalado e organização, projeto e equipe preenchidos.
+Esse fluxo usa o comando normal `az login --allow-no-subscriptions`, abre a URL de autorização real gerada pelo Azure CLI numa aba do Chromium e aguarda você concluir o login e o MFA. As chamadas à aplicação, ao Azure CLI e ao Azure Boards são reais; o teste usa uma cópia temporária de `config.json` para preservar suas configurações. O Azure CLI mantém a sessão no perfil normal do usuário. Requer Azure CLI instalado e organização, projeto e equipe preenchidos.
 
 Instalação oficial do Azure CLI: <https://learn.microsoft.com/cli/azure/install-azure-cli>. Esta aplicação utiliza Azure DevOps Services; a extensão CLI não dá suporte ao Azure DevOps Server.
 

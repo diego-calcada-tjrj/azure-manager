@@ -392,8 +392,6 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/login":
                 save_config(data)
                 args = ["login", "--allow-no-subscriptions"]
-                if os.environ.get("AZURE_PLANNER_LOGIN_USE_DEVICE_CODE") == "1":
-                    args.append("--use-device-code")
                 if not az_available():
                     raise AppError("Azure CLI não encontrado. Instale o Azure CLI e reinicie a aplicação.")
                 with AUTH_LOCK:

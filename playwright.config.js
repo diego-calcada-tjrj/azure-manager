@@ -1,17 +1,37 @@
 const { defineConfig } = require('@playwright/test');
 const python = process.platform === 'win32' ? 'python' : 'python3';
 const liveLogin = process.env.PLAYWRIGHT_LIVE_LOGIN === '1';
-const port = liveLogin ? 8766 : 8765;
-const serverEnv = { AZURE_PLANNER_NO_BROWSER: '1', AZURE_PLANNER_PORT: String(port) };
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const port = liveLogin ? 8766 : 8767;
+const temporaryDir = fs.mkdtempSync(path.join(os.tmpdir(), 'azure-planner-playwright-'));
+const temporaryConfig = path.join(temporaryDir, 'config.json');
+const sourceConfig = path.join(__dirname, 'config.json');
+const authUrlFile = path.join(temporaryDir, 'authorization-url.txt');
+const browserBridge = path.join(temporaryDir, 'playwright-browser.sh');
+
+if (fs.existsSync(sourceConfig)) fs.copyFileSync(sourceConfig, temporaryConfig);
+fs.writeFileSync(browserBridge, '#!/bin/sh\nprintf "%s" "$1" > "$AZURE_PLANNER_AUTH_URL_FILE"\n');
+fs.chmodSync(browserBridge, 0o755);
+process.env.PLAYWRIGHT_AUTH_URL_FILE = authUrlFile;
+process.on('exit', () => fs.rmSync(temporaryDir, { recursive: true, force: true }));
+
+const serverEnv = {
+  AZURE_PLANNER_NO_BROWSER: '1',
+  AZURE_PLANNER_PORT: String(port),
+  AZURE_PLANNER_CONFIG_FILE: temporaryConfig,
+};
 
 if (liveLogin) {
-  serverEnv.AZURE_PLANNER_LOGIN_USE_DEVICE_CODE = '1';
-  serverEnv.AZURE_PLANNER_CONFIG_FILE = process.env.PLAYWRIGHT_TEST_CONFIG;
+  serverEnv.BROWSER = browserBridge;
+  serverEnv.AZURE_PLANNER_AUTH_URL_FILE = authUrlFile;
 }
 
 module.exports = defineConfig({
   testDir: './tests/e2e',
-  fullyParallel: true,
+  fullyParallel: false,
+  workers: 1,
   reporter: [
     ['list'],
     ['html', { open: 'always' }],
@@ -25,7 +45,7 @@ module.exports = defineConfig({
     command: `${python} app.py`,
     url: `http://127.0.0.1:${port}`,
     env: serverEnv,
-    reuseExistingServer: !liveLogin && !process.env.CI,
+    reuseExistingServer: false,
     timeout: 30_000,
   },
 });

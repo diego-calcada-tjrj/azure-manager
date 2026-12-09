@@ -310,23 +310,14 @@ def current_sprint_items(config):
     wiql = make_wiql(config, [current["path"]])
     raw = run_az(["boards", "query", "--wiql", wiql, *context_args(config)])
     items = [item for item in flatten_items(raw) if item["title"]]
-    try:
-        current_user = str(run_az(["account", "show", "--query", "user.name", "--output", "json"]) or "").strip().casefold()
-    except AppError:
-        current_user = ""
+    mine_wiql = make_wiql(config, [current["path"]], assigned_to_me=True)
+    mine_raw = run_az(["boards", "query", "--wiql", mine_wiql, *context_args(config)])
+    my_item_ids = {str(item["id"]) for item in flatten_items(mine_raw) if item["id"] is not None}
     for item in items:
-        assigned_identity = item.pop("assigned_identity", "").strip().casefold()
-        item["assigned_to_me"] = bool(current_user and assigned_identity == current_user)
+        item.pop("assigned_identity", None)
+        item["assigned_to_me"] = item["id"] is not None and str(item["id"]) in my_item_ids
     items.sort(key=lambda item: (item["type"] == config["task_type"], item["type"].casefold(), item["title"].casefold()))
-    return {"sprint": sprint_view(current), "items": items, "can_filter_my_items": bool(current_user)}
-
-
-def authenticated_azure_user():
-    try:
-        user = run_az(["account", "show", "--query", "user.name", "--output", "json"])
-    except AppError:
-        return ""
-    return user.strip() if isinstance(user, str) else ""
+    return {"sprint": sprint_view(current), "items": items, "can_filter_my_items": True}
 
 
 def sprint_plan(config, target_iteration_id=None):
@@ -542,11 +533,8 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/plan":
                 config = save_config(data)
                 plan = sprint_plan(config, data.get("target_iteration_id"))
-                assigned_to_user = authenticated_azure_user()
-                if not assigned_to_user:
-                    raise AppError("Não foi possível identificar sua conta autenticada no Azure CLI para filtrar o histórico pelos itens atribuídos a você.")
                 candidates, item_count = build_candidates(config, plan)
-                self.send_json({"plan": plan, "candidates": candidates, "items_scanned": item_count, "assigned_to_user": assigned_to_user, "config": config})
+                self.send_json({"plan": plan, "candidates": candidates, "items_scanned": item_count, "config": config})
             elif path == "/api/current":
                 config = save_config(data)
                 self.send_json({**current_sprint_items(config), "area": config["area"]})

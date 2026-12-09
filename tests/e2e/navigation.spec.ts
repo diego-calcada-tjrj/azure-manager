@@ -15,6 +15,7 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
   await expect(page.getByRole('heading', { name: 'Sprint atual' })).toBeVisible();
   await expect(page.locator('#current-summary')).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('#current-status')).toContainText('Consulta concluída.');
+  await expect(page.locator('#current-filter-hint')).toContainText('identidade autenticada no Azure Boards');
   const myItemsFilter = page.getByRole('checkbox', { name: /Exibir apenas itens atribuídos a mim/ });
   await expect(myItemsFilter).toBeEnabled();
   const allCurrentItemRows = await page.locator('#current-items tbody tr').count();
@@ -56,12 +57,10 @@ test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ pa
   expect(updatedPlanResponse.ok()).toBe(true);
   const updatedPlan = await updatedPlanResponse.json() as {
     plan: { target: { id: string } };
-    assigned_to_user: string;
     candidates: Array<{ last_assigned_to: string; last_pbi_sprint: string }>;
   };
   expect(updatedPlan.plan.target.id).toBe(alternateSprintId);
-  expect(updatedPlan.assigned_to_user.trim()).not.toBe('');
-  await expect(page.locator('#plan-info')).toContainText(`atribuídos a ${updatedPlan.assigned_to_user}`);
+  await expect(page.locator('#plan-info')).toContainText('atribuídos a você');
   expect(updatedPlan.candidates.every(candidate =>
     typeof candidate.last_assigned_to === 'string' && typeof candidate.last_pbi_sprint === 'string',
   )).toBe(true);

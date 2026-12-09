@@ -241,6 +241,27 @@ def sprint_view(item):
     return {"name": item.get("name") or item["path"].split("\\")[-1], "path": item["path"], "start": item["start"].isoformat(), "finish": item["finish"].isoformat() if item["finish"] else None}
 
 
+def sprint_window(config, older=3, newer=3):
+    iterations, current = team_iterations(config)
+    current_index = next(i for i, item in enumerate(iterations) if item["path"] == current["path"])
+    older_count = current_index if older == -1 else min(max(0, older), current_index)
+    newer_available = len(iterations) - current_index - 1
+    newer_count = newer_available if newer == -1 else min(max(0, newer), newer_available)
+    start = current_index - older_count
+    end = current_index + newer_count + 1
+    rows = []
+    for index, item in enumerate(iterations[start:end], start):
+        position = "current" if index == current_index else "past" if index < current_index else "future"
+        rows.append({**sprint_view(item), "position": position})
+    return {
+        "sprints": rows,
+        "current_path": current["path"],
+        "has_older": start > 0,
+        "has_newer": end < len(iterations),
+        "total": len(iterations),
+    }
+
+
 def current_sprint_items(config):
     _, current = team_iterations(config)
     wiql = make_wiql(config, [current["path"]])
@@ -416,6 +437,11 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/current":
                 config = save_config(data)
                 self.send_json({**current_sprint_items(config), "area": config["area"]})
+            elif path == "/api/sprints":
+                config = save_config(data)
+                older = int(data.get("older", 3))
+                newer = int(data.get("newer", 3))
+                self.send_json(sprint_window(config, older, newer))
             else:
                 self.send_error(404)
         except AppError as exc:

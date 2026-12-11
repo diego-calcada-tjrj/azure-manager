@@ -18,29 +18,40 @@ Os testes E2E usam Playwright Test, TypeScript e Chromium. Instale Node.js 20.19
 ```bash
 npm install
 npx playwright install chromium
+export PLAYWRIGHT_NON_PROD_ORGANIZATION="https://dev.azure.com/sua-organizacao-de-teste"
+export PLAYWRIGHT_NON_PROD_PROJECT="Projeto de Teste"
 npm run test:e2e
 ```
 
-Um único comando executa toda a suíte em Chromium visível: navegação e chamadas reais ao Azure Boards. O teste reutiliza a sessão real do Azure CLI e só abre o login/MFA se o Boards indicar que ela expirou. Ele usa uma cópia temporária de `config.json` para preservar as configurações do projeto; a sessão do Azure CLI permanece no perfil normal do usuário. Requer Azure CLI instalado e organização, projeto e equipe preenchidos.
+O executor confere a organização e o projeto permitidos antes de abrir o navegador e consultar o Azure Boards. A suíte usa Chromium visível e a sessão real do Azure CLI; só inicia login interativo se a sessão expirou e aguarda MFA pelo operador. O servidor usa uma cópia temporária da configuração, preservando `config.json` e o perfil normal do Azure CLI. Requer Azure CLI instalado e organização, projeto e equipe de teste preenchidos.
 
 Instalação oficial do Azure CLI: <https://learn.microsoft.com/cli/azure/install-azure-cli>. Esta aplicação utiliza Azure DevOps Services; a extensão CLI não dá suporte ao Azure DevOps Server.
 
 ### Lint, tipos e relatório Allure
 
-Os testes Playwright estão em TypeScript e organizados por funcionalidade em `tests/e2e/`. Page Objects ficam em `tests/pages/`, fixtures compartilhadas em `tests/fixtures/` e utilitários de configuração de execução em `tests/data/`. As fixtures criam um contexto de navegador novo por teste; `connectedApp` espera a validação real da sessão do Azure CLI. Não há criação ou alteração de dados no Boards.
+Os testes Playwright estão em TypeScript e organizados por funcionalidade em `tests/e2e/`. Page Objects por tela ficam em `tests/pages/`, fixtures compartilhadas em `tests/fixtures/` e lógica reutilizável de autenticação/configuração em `tests/support/`. As fixtures usam um contexto de navegador novo por teste; `connectedApp` valida a configuração permitida e a sessão real do Azure CLI. Não há criação ou alteração de dados no Boards.
 
 `npm run lint` analisa os arquivos JavaScript, os scripts embutidos em `index.html` e os testes TypeScript. `npm run typecheck` verifica os tipos dos testes. A execução mantém Chromium visível e sequencial para permitir autenticação interativa e MFA.
 
-Screenshots, vídeos e traces são retidos somente quando um teste falha; o relatório HTML fica em `playwright-report/`, JUnit em `test-results/junit.xml` e resultados Allure em `allure-results/`. Para depurar um teste específico, use:
+Antes de iniciar a suíte, defina `PLAYWRIGHT_NON_PROD_ORGANIZATION` e `PLAYWRIGHT_NON_PROD_PROJECT` para a organização e o projeto de teste não produtivos. O executor compara esses valores com a configuração temporária antes de abrir a interface; sem correspondência, nenhum teste de navegador é iniciado. Por exemplo, no Bash:
 
 ```bash
-npx playwright test tests/e2e/navigation.spec.ts --headed --workers=1
+export PLAYWRIGHT_NON_PROD_ORGANIZATION="https://dev.azure.com/sua-organizacao-de-teste"
+export PLAYWRIGHT_NON_PROD_PROJECT="Projeto de Teste"
+npm run test:e2e
+```
+
+Screenshots, vídeos e traces são retidos somente quando um teste falha; o relatório HTML fica em `playwright-report/`, JUnit em `test-results/junit.xml` e resultados Allure em `allure-results/`. Para depurar um teste específico sem perder a validação de ambiente, use:
+
+```bash
+npm run test:e2e -- tests/e2e/navigation.spec.ts
+npm run test:e2e -- --debug
 npx playwright show-report
 ```
 
-Adicione novos cenários por funcionalidade em `tests/e2e/`, encapsule interações reutilizáveis em Page Objects e compartilhe pré-condições em fixtures. Os valores do Boards usados no teste vêm da cópia temporária da configuração local; não adicione dados/credenciais ao repositório. `PLAYWRIGHT_PORT` pode escolher uma porta livre para o servidor temporário.
+Adicione novos cenários por funcionalidade em `tests/e2e/`, encapsule interações reutilizáveis em Page Objects e compartilhe pré-condições em fixtures. Os valores do Boards vêm da cópia temporária de `config.json`; não adicione dados ou credenciais ao repositório. `PLAYWRIGHT_PORT` pode escolher uma porta livre para o servidor temporário.
 
-O `azure-pipelines.yml` prepara uma execução manual em agente Linux self-hosted. O agente precisa de Node, Python, Azure CLI, ambiente gráfico para Chromium visível, configuração local ignorada pelo Git apontando a um projeto/equipe de teste não produtivos e uma sessão Azure CLI autorizada. Se a sessão expirar, o fluxo interativo/MFA depende de operador; o pipeline não contorna MFA. O pipeline é somente leitura no Boards. Não publique artefatos do relatório em pipelines com acesso amplo: screenshots, vídeos e traces de falhas podem conter dados exibidos pela aplicação.
+O `azure-pipelines.yml` prepara uma execução manual em agente Linux self-hosted. Configure no Azure DevOps Secure Files o `azure-planner-nonprod-config.json`, contendo a configuração de equipe não produtiva; cadastre também as variáveis `PLAYWRIGHT_NON_PROD_ORGANIZATION` e `PLAYWRIGHT_NON_PROD_PROJECT`. O agente precisa de Node, Python, Azure CLI, ambiente gráfico para Chromium visível e uma sessão Azure CLI autorizada. Se a sessão expirar, o fluxo interativo/MFA depende de operador; o pipeline não contorna MFA. O pipeline é somente leitura no Boards. Restrinja acesso aos artefatos: screenshots, vídeos e traces de falhas podem mostrar dados apresentados pela aplicação.
 
 Cada execução do Playwright gera o relatório HTML em `playwright-report/` (aberto automaticamente fora do CI) e também grava resultados Allure em `allure-results/`. Para gerar e abrir o relatório Allure:
 

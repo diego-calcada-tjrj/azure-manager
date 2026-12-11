@@ -6,7 +6,7 @@ const path = require('node:path');
 const port = Number(process.env.PLAYWRIGHT_PORT || 8767);
 const temporaryDir = fs.mkdtempSync(path.join(os.tmpdir(), 'azure-planner-playwright-'));
 const temporaryConfig = path.join(temporaryDir, 'config.json');
-const sourceConfig = path.join(__dirname, 'config.json');
+const sourceConfig = process.env.PLAYWRIGHT_SOURCE_CONFIG || path.join(__dirname, 'config.json');
 const authUrlFile = process.env.PLAYWRIGHT_AUTH_URL_FILE || path.join(temporaryDir, 'authorization-url.txt');
 const browserBridge = path.join(temporaryDir, 'playwright-browser.sh');
 

@@ -1,5 +1,5 @@
 # Manual, read-only E2E run. Configure a self-hosted Linux agent with Node 20.19+,
-# Python 3.10+, Chromium dependencies, Azure CLI and an authorized Azure DevOps session.
+# Python 3.10+, Chromium dependencies, Azure CLI and a local config.json for the test project.
 trigger: none
 pr: none
 
@@ -9,6 +9,9 @@ pool:
 steps:
   - checkout: self
     clean: true
+
+  - script: mkdir -p playwright-report test-results allure-results
+    displayName: Prepare report directories
 
   - task: UseNode@1
     inputs:
@@ -23,11 +26,20 @@ steps:
   - script: npm run typecheck && npm run lint
     displayName: Check types and lint
 
+  - task: DownloadSecureFile@1
+    name: testConfig
+    displayName: Download non-production test configuration
+    inputs:
+      secureFile: azure-planner-nonprod-config.json
+
   - script: npm run test:e2e
-    displayName: Run read-only E2E against configured Boards
+    displayName: Run read-only E2E against the approved non-production project
     env:
       CI: 'true'
       PLAYWRIGHT_PORT: '8767'
+      PLAYWRIGHT_NON_PROD_ORGANIZATION: $(PLAYWRIGHT_NON_PROD_ORGANIZATION)
+      PLAYWRIGHT_NON_PROD_PROJECT: $(PLAYWRIGHT_NON_PROD_PROJECT)
+      PLAYWRIGHT_SOURCE_CONFIG: $(testConfig.secureFilePath)
 
   - task: PublishTestResults@2
     condition: always()

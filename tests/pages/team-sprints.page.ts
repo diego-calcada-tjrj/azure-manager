@@ -1,0 +1,24 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+import { ApplicationPage } from './application.page.js';
+
+export class TeamSprintsPage {
+  readonly timeline: Locator;
+  readonly cards: Locator;
+
+  constructor(private readonly page: Page, private readonly app: ApplicationPage) {
+    this.timeline = page.getByRole('list', { name: 'Sprints em ordem cronológica' });
+    this.cards = this.timeline.locator('.sprint-card');
+  }
+
+  async open(): Promise<void> {
+    await this.app.navigateTo('sprints');
+    await expect(this.cards.first()).toBeVisible({ timeout: 120_000 });
+  }
+
+  async expectCurrentSprint(): Promise<Locator> {
+    const currentSprint = this.cards.filter({ has: this.page.getByText('Você está nesta Sprint') });
+    await expect(currentSprint).toHaveCount(1);
+    await expect(currentSprint.locator('time').first()).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/);
+    return currentSprint;
+  }
+}

@@ -1,15 +1,14 @@
 import * as fs from 'node:fs';
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures/app.fixture.js';
+import { readRuntimeConfig } from '../data/runtime-config.js';
 
-test('valida o acesso real ao Boards e autentica se necessário', async ({ page }) => {
+test('valida o acesso real ao Boards e autentica se necessário', async ({ page, app }) => {
   test.setTimeout(10 * 60 * 1000);
 
-  await page.goto('/');
+  await app.open();
   const initial = await page.evaluate(async () => (await fetch('/api/status')).json());
   expect(initial.az_available, 'Azure CLI precisa estar instalado.').toBe(true);
-  expect(initial.config.organization, 'Configure a organização em config.json.').toBeTruthy();
-  expect(initial.config.project, 'Configure o projeto em config.json.').toBeTruthy();
-  expect(initial.config.team, 'Configure a equipe em config.json.').toBeTruthy();
+  readRuntimeConfig(initial);
 
   const connection = page.locator('#connection-bar');
   await expect.poll(() => connection.getAttribute('data-state'), {

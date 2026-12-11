@@ -3,7 +3,7 @@ const python = process.platform === 'win32' ? 'python' : 'python3';
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const port = 8767;
+const port = Number(process.env.PLAYWRIGHT_PORT || 8767);
 const temporaryDir = fs.mkdtempSync(path.join(os.tmpdir(), 'azure-planner-playwright-'));
 const temporaryConfig = path.join(temporaryDir, 'config.json');
 const sourceConfig = path.join(__dirname, 'config.json');
@@ -31,14 +31,17 @@ module.exports = defineConfig({
   workers: 1,
   reporter: [
     ['list'],
-    ['html', { open: 'always' }],
+    ['html', { open: process.env.CI ? 'never' : 'always' }],
     ['allure-playwright', { resultsDir: 'allure-results' }],
+    ['junit', { outputFile: 'test-results/junit.xml' }],
   ],
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     browserName: 'chromium',
     headless: false,
-    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
+    trace: 'retain-on-failure',
   },
   webServer: {
     command: `${python} app.py`,

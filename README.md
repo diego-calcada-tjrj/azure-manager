@@ -27,9 +27,22 @@ Instalação oficial do Azure CLI: <https://learn.microsoft.com/cli/azure/instal
 
 ### Lint, tipos e relatório Allure
 
-Os testes Playwright estão em TypeScript. `npm run lint` analisa os arquivos JavaScript, os scripts embutidos em `index.html` e os testes TypeScript. `npm run typecheck` verifica os tipos dos testes.
+Os testes Playwright estão em TypeScript e organizados por funcionalidade em `tests/e2e/`. Page Objects ficam em `tests/pages/`, fixtures compartilhadas em `tests/fixtures/` e utilitários de configuração de execução em `tests/data/`. As fixtures criam um contexto de navegador novo por teste; `connectedApp` espera a validação real da sessão do Azure CLI. Não há criação ou alteração de dados no Boards.
 
-Cada execução do Playwright continua gerando e abrindo o relatório HTML em `playwright-report/` e também grava resultados Allure em `allure-results/`. Para gerar e abrir o relatório Allure:
+`npm run lint` analisa os arquivos JavaScript, os scripts embutidos em `index.html` e os testes TypeScript. `npm run typecheck` verifica os tipos dos testes. A execução mantém Chromium visível e sequencial para permitir autenticação interativa e MFA.
+
+Screenshots, vídeos e traces são retidos somente quando um teste falha; o relatório HTML fica em `playwright-report/`, JUnit em `test-results/junit.xml` e resultados Allure em `allure-results/`. Para depurar um teste específico, use:
+
+```bash
+npx playwright test tests/e2e/navigation.spec.ts --headed --workers=1
+npx playwright show-report
+```
+
+Adicione novos cenários por funcionalidade em `tests/e2e/`, encapsule interações reutilizáveis em Page Objects e compartilhe pré-condições em fixtures. Os valores do Boards usados no teste vêm da cópia temporária da configuração local; não adicione dados/credenciais ao repositório. `PLAYWRIGHT_PORT` pode escolher uma porta livre para o servidor temporário.
+
+O `azure-pipelines.yml` prepara uma execução manual em agente Linux self-hosted. O agente precisa de Node, Python, Azure CLI, ambiente gráfico para Chromium visível, configuração local ignorada pelo Git apontando a um projeto/equipe de teste não produtivos e uma sessão Azure CLI autorizada. Se a sessão expirar, o fluxo interativo/MFA depende de operador; o pipeline não contorna MFA. O pipeline é somente leitura no Boards. Não publique artefatos do relatório em pipelines com acesso amplo: screenshots, vídeos e traces de falhas podem conter dados exibidos pela aplicação.
+
+Cada execução do Playwright gera o relatório HTML em `playwright-report/` (aberto automaticamente fora do CI) e também grava resultados Allure em `allure-results/`. Para gerar e abrir o relatório Allure:
 
 ```bash
 npm run allure:generate

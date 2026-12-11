@@ -1,8 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures/app.fixture.js';
 
-test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ page }) => {
+test('acessa as telas pelo menu usando a aplicação e a API reais', async ({ page, connectedApp }) => {
   test.setTimeout(120_000);
-  await page.goto('/');
+  await connectedApp.navigateTo('current');
   const versions = await page.evaluate(async () => {
     const response = await fetch('/api/version', { cache: 'no-store' });
     return response.json();

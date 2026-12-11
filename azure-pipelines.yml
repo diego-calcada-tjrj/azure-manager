@@ -1,0 +1,52 @@
+# Manual, read-only E2E run. Configure a self-hosted Linux agent with Node 20.19+,
+# Python 3.10+, Chromium dependencies, Azure CLI and an authorized Azure DevOps session.
+trigger: none
+pr: none
+
+pool:
+  name: AzurePlannerE2E
+
+steps:
+  - checkout: self
+    clean: true
+
+  - task: UseNode@1
+    inputs:
+      version: '20.19.x'
+
+  - script: npm ci
+    displayName: Install dependencies
+
+  - script: npx playwright install chromium
+    displayName: Install Playwright Chromium
+
+  - script: npm run typecheck && npm run lint
+    displayName: Check types and lint
+
+  - script: npm run test:e2e
+    displayName: Run read-only E2E against configured Boards
+    env:
+      CI: 'true'
+      PLAYWRIGHT_PORT: '8767'
+
+  - task: PublishTestResults@2
+    condition: always()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: 'test-results/**/*.xml'
+      failTaskOnFailedTests: true
+      testRunTitle: Azure Planner Playwright E2E
+
+  - task: PublishPipelineArtifact@1
+    condition: always()
+    inputs:
+      targetPath: playwright-report
+      artifact: playwright-html-report
+      publishLocation: pipeline
+
+  - task: PublishPipelineArtifact@1
+    condition: always()
+    inputs:
+      targetPath: test-results
+      artifact: playwright-diagnostics
+      publishLocation: pipeline

@@ -1,5 +1,5 @@
 # Manual, read-only E2E run. Configure a self-hosted Linux agent with Node 20.19+,
-# Python 3.10+, Chromium dependencies, Azure CLI and a local config.json for the test project.
+# Python 3.10+, Chromium dependencies, Azure CLI and the secure non-production test config below.
 trigger: none
 pr: none
 
@@ -10,7 +10,7 @@ steps:
   - checkout: self
     clean: true
 
-  - script: mkdir -p playwright-report test-results allure-results
+  - script: mkdir -p playwright-report test-results
     displayName: Prepare report directories
 
   - task: UseNode@1

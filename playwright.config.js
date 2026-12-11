@@ -32,7 +32,6 @@ module.exports = defineConfig({
   reporter: [
     ['list'],
     ['html', { open: process.env.CI ? 'never' : 'always' }],
-    ['allure-playwright', { resultsDir: 'allure-results' }],
     ['junit', { outputFile: 'test-results/junit.xml' }],
   ],
   use: {

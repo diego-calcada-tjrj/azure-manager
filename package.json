@@ -4,17 +4,12 @@
   "scripts": {
     "test:e2e": "node tests/run-e2e.js",
     "lint": "eslint --ext .js,.cjs,.html,.ts .",
-    "typecheck": "tsc --noEmit",
-    "allure:generate": "allure generate allure-results --output allure-report --clean",
-    "allure:open": "allure open allure-report",
-    "allure:serve": "allure serve allure-results --open"
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
-    "allure": "^3.33.0",
-    "allure-playwright": "^3.16.0",
     "eslint": "^10.16.0",
     "eslint-plugin-html": "^8.2.1",
     "globals": "^17.15.0",

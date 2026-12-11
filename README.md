@@ -27,7 +27,7 @@ O executor confere a organização e o projeto permitidos antes de abrir o naveg
 
 Instalação oficial do Azure CLI: <https://learn.microsoft.com/cli/azure/install-azure-cli>. Esta aplicação utiliza Azure DevOps Services; a extensão CLI não dá suporte ao Azure DevOps Server.
 
-### Lint, tipos e relatório Allure
+### Lint, tipos e relatórios
 
 Os testes Playwright estão em TypeScript e organizados por funcionalidade em `tests/e2e/`. Page Objects por tela ficam em `tests/pages/`, fixtures compartilhadas em `tests/fixtures/` e lógica reutilizável de autenticação/configuração em `tests/support/`. As fixtures usam um contexto de navegador novo por teste; `connectedApp` valida a configuração permitida e a sessão real do Azure CLI. Não há criação ou alteração de dados no Boards.
 
@@ -41,7 +41,7 @@ export PLAYWRIGHT_NON_PROD_PROJECT="Projeto de Teste"
 npm run test:e2e
 ```
 
-Screenshots, vídeos e traces são retidos somente quando um teste falha; o relatório HTML fica em `playwright-report/`, JUnit em `test-results/junit.xml` e resultados Allure em `allure-results/`. Para depurar um teste específico sem perder a validação de ambiente, use:
+Screenshots, vídeos e traces são retidos somente quando um teste falha; o relatório HTML fica em `playwright-report/` e o resultado JUnit em `test-results/junit.xml`. Para depurar um teste específico sem perder a validação de ambiente, use:
 
 ```bash
 npm run test:e2e -- tests/e2e/navigation.spec.ts
@@ -53,18 +53,7 @@ Adicione novos cenários por funcionalidade em `tests/e2e/`, encapsule interaç�
 
 O `azure-pipelines.yml` prepara uma execução manual em agente Linux self-hosted. Configure no Azure DevOps Secure Files o `azure-planner-nonprod-config.json`, contendo a configuração de equipe não produtiva; cadastre também as variáveis `PLAYWRIGHT_NON_PROD_ORGANIZATION` e `PLAYWRIGHT_NON_PROD_PROJECT`. O agente precisa de Node, Python, Azure CLI, ambiente gráfico para Chromium visível e uma sessão Azure CLI autorizada. Se a sessão expirar, o fluxo interativo/MFA depende de operador; o pipeline não contorna MFA. O pipeline é somente leitura no Boards. Restrinja acesso aos artefatos: screenshots, vídeos e traces de falhas podem mostrar dados apresentados pela aplicação.
 
-Cada execução do Playwright gera o relatório HTML em `playwright-report/` (aberto automaticamente fora do CI) e também grava resultados Allure em `allure-results/`. Para gerar e abrir o relatório Allure:
-
-```bash
-npm run allure:generate
-npm run allure:open
-```
-
-Ou gere e abra o relatório em um único comando:
-
-```bash
-npm run allure:serve
-```
+O relatório HTML abre automaticamente fora do CI. No pipeline, HTML e diagnósticos são publicados como artefatos; mantenha o acesso restrito porque podem conter dados apresentados pela aplicação.
 
 ## Primeiro uso
 

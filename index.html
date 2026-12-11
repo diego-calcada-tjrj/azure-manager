@@ -85,17 +85,17 @@
     .status { color: var(--muted); font-size: 13px; }
     .status.error { color: var(--red); }
     .status.ok { color: var(--green); }
-    .connection-bar { display: flex; align-items: center; gap: 12px; min-height: 66px; margin: 0 0 25px; padding: 12px 15px; border: 1px solid #d5e2ec; border-radius: 9px; background: #fff; box-shadow: 0 2px 7px #18344c07; }
-    .connection-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: #9aabba; box-shadow: 0 0 0 4px #9aabba1c; }
+    .connection-bar { display: flex; align-items: center; gap: 9px; min-height: 46px; margin: 0 0 17px; padding: 7px 11px; border: 1px solid #d5e2ec; border-radius: 8px; background: #fff; box-shadow: 0 2px 7px #18344c07; }
+    .connection-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #9aabba; box-shadow: 0 0 0 3px #9aabba1c; }
     .connection-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; }
-    .connection-copy strong { color: var(--navy); font-size: 14px; font-weight: 680; }
-    .connection-copy small { color: var(--muted); font-size: 12px; }
+    .connection-copy strong { color: var(--navy); font-size: 13px; font-weight: 680; line-height: 1.3; }
+    .connection-copy small { color: var(--muted); font-size: 11px; line-height: 1.3; }
     .connection-bar[data-state="connected"] { border-color: #c8e2d3; background: #fbfefc; }
     .connection-bar[data-state="connected"] .connection-dot { background: #258455; box-shadow: 0 0 0 4px #2584551b; }
     .connection-bar[data-state="checking"] .connection-dot, .connection-bar[data-state="auth_pending"] .connection-dot { background: #c98a12; animation: pulse 1.3s ease-in-out infinite; }
     .connection-bar[data-state="login_required"] .connection-dot, .connection-bar[data-state="login_blocked"] .connection-dot, .connection-bar[data-state="permission_denied"] .connection-dot, .connection-bar[data-state="cli_missing"] .connection-dot, .connection-bar[data-state="auth_failed"] .connection-dot { background: #bd3e48; box-shadow: 0 0 0 4px #bd3e4818; }
     .connection-bar[data-state="login_required"], .connection-bar[data-state="login_blocked"], .connection-bar[data-state="permission_denied"], .connection-bar[data-state="cli_missing"], .connection-bar[data-state="auth_failed"] { border-color: #edc9cc; background: #fffdfd; }
-    .connection-bar button { white-space: nowrap; }
+    .connection-bar button { padding: 5px 8px; white-space: nowrap; font-size: 12px; }
     @keyframes pulse { 50% { opacity: .45; } }
     .summary { display: grid; grid-template-columns: 1.3fr 1fr .7fr; gap: 1px; overflow: hidden; margin-bottom: 16px; border: 1px solid #d8e5ef; border-radius: 9px; background: #d8e5ef; }
     .summary > div { min-width: 0; padding: 14px 16px; background: #f6fafd; }
@@ -107,14 +107,17 @@
     .current-filter input, .sensitive-pref input { width: 16px; height: 16px; flex: none; margin: 3px 0 0; accent-color: var(--blue); }
     .current-filter input:disabled { cursor: not-allowed; }
     .current-filter small, .sensitive-pref small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
-    .table-wrap { overflow: auto; margin-top: 14px; border: 1px solid #e3eaf0; border-radius: 8px; }
-    table { width: 100%; min-width: 700px; border-collapse: collapse; }
-    th, td { padding: 11px 12px; border-bottom: 1px solid #e8eef3; text-align: left; vertical-align: top; }
-    th { position: sticky; top: 0; background: #f5f8fb; color: #526b81; font-size: 11px; font-weight: 700; letter-spacing: .15px; }
-    td { color: #2e465c; font-size: 13px; }
-    tbody tr:last-child td { border-bottom: 0; }
-    tbody tr:hover { background: #f7fbfe; }
     .id { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .current-items { display: grid; gap: 11px; margin-top: 14px; }
+    .current-pbi { margin: 0; background: var(--surface); }
+    .current-pbi-head { align-items: center; padding: 12px 14px; }
+    .current-item-id { flex: none; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .current-pbi-copy { min-width: 0; }
+    .current-context { display: inline-block; margin-top: 5px; color: var(--muted); font-size: 11px; }
+    .current-tasks { margin: 0 12px 10px 30px; padding: 2px 12px 3px; border-left: 2px solid #b9d9ed; background: #f7fafc; }
+    .current-task { align-items: flex-start; padding: 9px 3px; }
+    .current-task .title { display: block; }
+    .current-task .meta { margin-top: 2px; }
     .helper { margin: 0 0 15px; color: var(--muted); font-size: 13px; }
     pre { max-height: 180px; overflow: auto; padding: 12px; border: 1px solid #e1e9ef; border-radius: 7px; background: #f6f9fb; font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
     .pbi { margin: 12px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
@@ -216,12 +219,7 @@
     :root[data-theme="dark"] .summary { border-color: #2c4357; background: #2c4357; }
     :root[data-theme="dark"] .summary > div { background: #182c3e; }
     :root[data-theme="dark"] .notice { border-left-color: #d49b37; background: #342d20; color: #f2d89e; }
-    :root[data-theme="dark"] .table-wrap { border-color: #2a4053; }
-    :root[data-theme="dark"] th { background: #1b3043; color: #b8cbd9; }
-    :root[data-theme="dark"] td { color: #d1dde7; }
-    :root[data-theme="dark"] th,
-    :root[data-theme="dark"] td { border-bottom-color: #293e51; }
-    :root[data-theme="dark"] tbody tr:hover { background: #1a3042; }
+    :root[data-theme="dark"] .current-tasks { border-left-color: #3b6c8b; background: #102132; }
     :root[data-theme="dark"] pre { border-color: #30475b; background: #102132; color: #dbe6ef; }
     :root[data-theme="dark"] .pbi { border-color: #2b4155; }
     :root[data-theme="dark"] .pbi-head { background: #192c3d; }
@@ -267,9 +265,10 @@
       .card { padding: 16px; }
       .page-heading { margin-bottom: 15px; }
       .page-heading p { font-size: 13px; }
-      .connection-bar { gap: 9px; padding: 10px; }
-      .connection-copy small { font-size: 11px; }
-      .connection-bar button { padding: 7px; font-size: 12px; }
+      .connection-bar { gap: 7px; min-height: 42px; margin-bottom: 14px; padding: 6px 8px; }
+      .connection-copy small { font-size: 10px; }
+      .connection-bar button { padding: 5px 7px; font-size: 11px; }
+      .current-tasks { margin-left: 16px; padding-right: 8px; padding-left: 9px; }
       .sprint-card { flex-basis: 220px; }
       .sprint-timeline::before { right: 110px; left: 110px; }
       .timeline-scroll { margin: 0 -5px; }
@@ -312,7 +311,7 @@
       <div class="page-heading"><h1>Sprint atual</h1><p>Itens atribuídos à Sprint corrente da equipe e à área configurada.</p></div>
       <div class="card"><div id="current-summary" class="summary hidden"></div>
         <div class="heading-actions"><button id="load-current" class="primary">Atualizar itens</button><label class="current-filter"><input id="filter-my-items" type="checkbox" disabled><span>Exibir apenas itens atribuídos a mim<small id="current-filter-hint">Usa a conta autenticada no Azure CLI.</small></span></label><span id="current-status" class="status"></span></div>
-        <div id="current-items" class="table-wrap"></div>
+        <div id="current-items" class="current-items" role="list" aria-label="Itens da Sprint atual"></div>
       </div>
     </section>
     <section id="page-sprints" class="page hidden">
@@ -494,7 +493,64 @@ $('refresh-sprints').onclick=()=>loadSprints();
 $('load-newer-sprints').onclick=()=>loadSprints(sprintOlder,-1);
 document.querySelector('#sprints-timeline').addEventListener('click',event=>{const button=event.target.closest('.capacity-toggle');if(!button)return;const expanded=button.getAttribute('aria-expanded')!=='true';button.setAttribute('aria-expanded',String(expanded));button.textContent=expanded?'Ocultar capacidade e dias de folga':'Ver capacidade e dias de folga';const panel=$(button.getAttribute('aria-controls'));panel.hidden=!expanded;panel.classList.toggle('hidden',!expanded);if(expanded&&!button.dataset.loaded)loadSprintCapacity(button.dataset.iterationId)});
 async function loadSprintCapacity(iterationId){const button=[...document.querySelectorAll('.capacity-toggle')].find(item=>item.dataset.iterationId===iterationId);const panel=button&&$(button.getAttribute('aria-controls'));if(!button||!panel||button.dataset.loading)return;button.dataset.loading='true';panel.innerHTML='<div class="capacity-loading" role="status"><span class="spinner" aria-hidden="true"></span>Consultando Azure Boards…</div>';try{const data=await api('/api/sprint-capacity',{...config(),iteration_id:iterationId});const ranges=(data.team_days_off||[]).map(item=>{const start=formatSprintDate(item.start),end=formatSprintDate(item.end);return start===end?start:`${start} até ${end}`});const capacity=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(data.total_capacity_per_day||0);panel.innerHTML=`<div class="capacity-grid"><div class="capacity-stat"><strong>${esc(capacity)}</strong><small>unidades de capacidade por dia</small></div><div class="capacity-stat"><strong>${esc(data.members_with_capacity)}</strong><small>pessoas com capacidade</small></div><div class="capacity-stat"><strong>${esc(data.total_individual_days_off)}</strong><small>dias de folga individuais no total</small></div></div><div class="team-days-off"><strong>Dias de folga do time</strong>${ranges.length?`<ul>${ranges.map(range=>`<li>${esc(range)}</li>`).join('')}</ul>`:'<p>Nenhum dia de folga cadastrado para esta Sprint.</p>'}</div>`;button.dataset.loaded='true'}catch(error){panel.innerHTML=`<p class="capacity-error" role="alert">${esc(error.message)}</p>`}finally{delete button.dataset.loading}}
-function renderCurrentItems(items){const mineOnly=$('filter-my-items').checked,visible=mineOnly?items.filter(item=>item.assigned_to_me):items;$('current-item-count').textContent=mineOnly?`${visible.length} de ${items.length} work item(s) atribuídos a você`:`${items.length} work item(s)`;if(!visible.length){$('current-items').innerHTML=`<div class="empty">${mineOnly?'Nenhum item atribuído a você nesta Sprint.':'Nenhum item encontrado para esta Sprint e área.'}</div>`;return}$('current-items').innerHTML=`<table><thead><tr><th>ID</th><th>Tipo</th><th>Título</th><th>Estado</th><th>Atribuído a</th></tr></thead><tbody>${visible.map(i=>`<tr data-assigned-to-me="${i.assigned_to_me}"><td class="id">${esc(i.id)}</td><td>${esc(i.type)}</td><td>${esc(i.title)}</td><td>${esc(i.state)}</td><td>${esc(i.assigned_to)}</td></tr>`).join('')}</tbody></table>`}
+function renderCurrentItems(items){
+  const mineOnly=$('filter-my-items').checked;
+  const visible=mineOnly?items.filter(item=>item.assigned_to_me):items;
+  const taskType=($('task_type').value||'Task').trim().toLocaleLowerCase('pt-BR');
+  const pbiType=$('pbi_type').value||'PBI';
+  const itemById=new Map(items.filter(item=>item.id!==null&&item.id!==undefined).map(item=>[String(item.id),item]));
+  const groups=new Map();
+  $('current-item-count').textContent=mineOnly?`${visible.length} de ${items.length} work item(s) atribuídos a você`:`${items.length} work item(s)`;
+  if(!visible.length){$('current-items').innerHTML=`<div class="empty">${mineOnly?'Nenhum item atribuído a você nesta Sprint.':'Nenhum item encontrado para esta Sprint e área.'}</div>`;return}
+
+  for(const item of visible){
+    if((item.type||'').trim().toLocaleLowerCase('pt-BR')===taskType)continue;
+    const key=item.id===null||item.id===undefined?`item:${item.title}`:`parent:${item.id}`;
+    groups.set(key,{parent:item,parentVisible:true,tasks:[]});
+  }
+  for(const task of visible){
+    if((task.type||'').trim().toLocaleLowerCase('pt-BR')!==taskType)continue;
+    const parentId=task.parent===null||task.parent===undefined?'':String(task.parent);
+    const key=parentId?`parent:${parentId}`:`orphan:${task.id??task.title}`;
+    let group=groups.get(key);
+    if(!group){
+      const parent=parentId?itemById.get(parentId):null;
+      group={
+        parent:parent||{
+          id:parentId,
+          title:parentId?`${pbiType} #${parentId}`:`${pbiType} pai não identificado`,
+          type:pbiType,
+          state:'',
+          assigned_to:'',
+        },
+        parentVisible:false,
+        tasks:[],
+      };
+      groups.set(key,group);
+    }
+    group.tasks.push(task);
+  }
+
+  $('current-items').innerHTML=[...groups.values()].map(group=>{
+    const parent=group.parent;
+    const parentId=parent.id===null||parent.id===undefined?'':String(parent.id);
+    const parentMeta=group.parentVisible?[parent.type,parent.state,parent.assigned_to].filter(Boolean).map(esc).join(' · '):'';
+    const contextLabel=group.parentVisible?'':parentId&&itemById.has(parentId)?'PBI pai mantido como contexto':'PBI pai fora da Sprint consultada';
+    const parentWorkItem=parent.id!==null&&parent.id!==undefined
+      ?`<span class="current-item-id">#${esc(parent.id)}</span>`
+      :'';
+    const parentAttributes=group.parentVisible
+      ?` data-work-item-id="${esc(parent.id)}" data-assigned-to-me="${parent.assigned_to_me}"`
+      :'';
+    const tasks=group.tasks.map(task=>{
+      const taskMeta=[task.state,task.assigned_to].filter(Boolean).map(esc).join(' · ');
+      return `<div class="task current-task current-work-item" role="listitem" data-work-item-id="${esc(task.id)}" data-parent-id="${esc(parentId)}" data-assigned-to-me="${task.assigned_to_me}" data-work-item-type="${esc(task.type)}"><span class="current-item-id">#${esc(task.id)}</span><span><span class="title">${esc(task.title)}</span>${taskMeta?`<small class="meta">${taskMeta}</small>`:''}</span></div>`;
+    }).join('');
+    return `<article class="pbi current-pbi" role="listitem" data-parent-id="${esc(parentId)}" data-parent-context="${group.parentVisible?'false':'true'}">`+
+      `<div class="pbi-head current-pbi-head"${parentAttributes}>${parentWorkItem}<div class="current-pbi-copy"><span class="title">${esc(parent.title)}</span>${parentMeta?`<small class="meta">${parentMeta}</small>`:''}${contextLabel?`<small class="current-context">${contextLabel}</small>`:''}</div></div>`+
+      `${tasks?`<div class="tasks current-tasks" role="list" aria-label="Tasks de ${esc(parent.title)}">${tasks}</div>`:''}</article>`;
+  }).join('');
+}
 $('filter-my-items').addEventListener('change',()=>renderCurrentItems(currentItemsData));
 $('load-current').onclick=()=>{$('current-items').dataset.loaded='';loadCurrent()};
 $('load-plan').onclick=()=>loadPlan();

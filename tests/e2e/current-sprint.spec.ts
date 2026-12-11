@@ -6,6 +6,7 @@ test('consulta Sprint atual e filtra itens pela identidade autenticada', async (
   await currentSprint.open();
   await expect(page.locator('#current-filter-hint')).toContainText('identidade autenticada no Azure Boards');
   const initialRows = await currentSprint.rows.count();
+  await currentSprint.expectTasksGroupedUnderTheirParent();
 
   await currentSprint.filterMyItems();
   await currentSprint.filter.uncheck();

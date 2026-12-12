@@ -125,8 +125,10 @@
     .duplicate-selection-count { margin-left: auto; color: var(--muted); font-size: 12px; }
     .duplicate-filter { display: inline-flex; align-items: center; gap: 8px; margin: 13px 0 0; color: var(--ink); font-size: 13px; font-weight: 620; }
     .duplicate-filter input { width: 16px; height: 16px; margin: 0; accent-color: var(--blue); }
+    .duplicate-select-all { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--ink); font-size: 12px; font-weight: 650; }
+    .duplicate-select-all input { width: 16px; height: 16px; margin: 0; accent-color: var(--blue); }
     .duplicate-current-badge { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 5px; background: var(--blue-pale); color: var(--blue-strong); font-size: 10px; font-weight: 800; text-transform: uppercase; }
-    .duplicate-context { padding: 4px 9px 1px 46px; color: var(--muted); font-size: 10px; }
+    .duplicate-context-parent { background: #f2f8fc; }
     .duplicate-context-notice { margin: 12px 0 0; padding: 8px 11px; border-left: 3px solid #72b8e3; border-radius: 4px 7px 7px 4px; background: #e8f4fc; color: #275775; font-size: 12px; }
     .duplicate-list { margin-top: 15px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
     .duplicate-list-head, .duplicate-row { display: grid; grid-template-columns: 36px 82px minmax(180px, 1fr) minmax(95px, .28fr) minmax(140px, .42fr); align-items: center; gap: 8px; }
@@ -273,6 +275,7 @@
     :root[data-theme="dark"] .notice { border-left-color: #d49b37; background: #342d20; color: #f2d89e; }
     :root[data-theme="dark"] .duplicate-context-notice { border-left-color: #4d9bcc; background: #18364b; color: #b5dcf4; }
     :root[data-theme="dark"] .current-tasks { border-left-color: #3b6c8b; background: #102132; }
+    :root[data-theme="dark"] .duplicate-context-parent { background: #182c3e; }
     :root[data-theme="dark"] pre { border-color: #30475b; background: #102132; color: #dbe6ef; }
     :root[data-theme="dark"] .pbi { border-color: #2b4155; }
     :root[data-theme="dark"] .pbi-head { background: #192c3d; }
@@ -391,10 +394,11 @@
           <label for="duplicate-destination">Destino<select id="duplicate-destination" disabled><option value="">Carregando iterações…</option></select></label>
         </div>
         <label class="duplicate-filter"><input id="duplicate-assigned-only" type="checkbox" checked><span>Somente atribuídos a mim</span></label>
-        <div class="duplicate-actions"><button id="duplicate-select-all" class="secondary" type="button" disabled>Selecionar Todos</button><span id="duplicate-count" class="duplicate-selection-count" aria-live="polite">0 itens selecionados</span><button id="duplicate-preview-button" class="primary" type="button" disabled>Pré-visualizar</button></div>
+        <div class="duplicate-actions"><span id="duplicate-count" class="duplicate-selection-count" aria-live="polite">0 itens selecionados</span><button id="duplicate-preview-button" class="primary" type="button" disabled>Pré-visualizar</button></div>
         <p id="duplicate-selection-hint" class="helper" style="margin:10px 0 0">Selecionar um PBI marca todas as Tasks do grupo. Selecionar uma Task marca o PBI sem alterar as Tasks irmãs.</p>
         <div id="duplicate-status" class="status" role="status" aria-live="polite" style="display:block;margin-top:8px"></div>
         <div id="duplicate-parent-context-banner" class="duplicate-context-notice hidden" role="status">Um PBI pai aparece como contexto porque há uma Task atribuída a você neste grupo.</div>
+        <label class="duplicate-select-all"><input id="duplicate-select-all" type="checkbox" disabled><span>Selecionar Todos</span></label>
         <div id="duplicate-list" class="duplicate-list" role="list" aria-label="Work items da Sprint de origem"><div class="duplicate-empty">Selecione uma Sprint de origem para carregar os itens.</div></div>
       </div>
     </section>
@@ -491,22 +495,24 @@ let duplicateIterationsLoaded=false,duplicateItems=[],duplicateSelected=new Set(
 function duplicateDate(value){if(!value)return '';const date=new Date(`${value.slice(0,10)}T00:00:00Z`);const parts=Object.fromEntries(new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',timeZone:'UTC'}).formatToParts(date).map(part=>[part.type,part.value]));return `${parts.day}/${parts.month.replace(/\./g,'').toLocaleLowerCase('pt-BR')}`}
 function duplicateIterationLabel(item){return `${item.name} · ${duplicateDate(item.start)}${item.finish?` a ${duplicateDate(item.finish)}`:''}${item.position==='current'?'   •   SPRINT ATUAL':''}`}
 function duplicateVisibleItems(){return $('duplicate-assigned-only').checked?duplicateItems.filter(item=>item.assigned_to_me):duplicateItems}
+function duplicateDisplayedItems(){const visible=duplicateVisibleItems(),byId=new Map(duplicateItems.map(item=>[String(item.id),item])),displayed=new Map(visible.map(item=>[String(item.id),item])),taskType=config().task_type.toLocaleLowerCase('pt-BR');for(const item of visible){if(String(item.type).toLocaleLowerCase('pt-BR')!==taskType)continue;const parent=byId.get(String(item.parent??''));if(parent)displayed.set(String(parent.id),parent)}return [...displayed.values()]}
 function hasDuplicateParentContext(){if(!$('duplicate-assigned-only').checked)return false;const taskType=config().task_type.toLocaleLowerCase('pt-BR'),visible=duplicateVisibleItems();return visible.some(item=>String(item.type).toLocaleLowerCase('pt-BR')===taskType&&duplicateItems.some(parent=>String(parent.id)===String(item.parent??'')&&String(parent.type).toLocaleLowerCase('pt-BR')!==taskType&&!parent.assigned_to_me))}
 function setDuplicateStatus(message,kind=''){setStatus($('duplicate-status'),message,kind)}
 function updateDuplicateSelection(){
   $('duplicate-count').textContent=`${duplicateSelected.size} item${duplicateSelected.size===1?'':'s'} selecionado${duplicateSelected.size===1?'':'s'}`;
   $('duplicate-preview-button').disabled=!duplicateSelected.size||!$('duplicate-origin').value||!$('duplicate-destination').value||$('duplicate-origin').value===$('duplicate-destination').value||duplicateLoading||duplicateCreating;
   $('duplicate-list').querySelectorAll('input[data-work-item-id]').forEach(input=>{input.checked=duplicateSelected.has(input.dataset.workItemId)});
-  $('duplicate-select-all').disabled=!duplicateVisibleItems().length||duplicateLoading||duplicateCreating;
+  const selectAll=$('duplicate-select-all'),displayed=duplicateDisplayedItems(),selectedCount=displayed.filter(item=>duplicateSelected.has(String(item.id))).length;
+  selectAll.disabled=!displayed.length||duplicateLoading||duplicateCreating;selectAll.checked=displayed.length>0&&selectedCount===displayed.length;selectAll.indeterminate=selectedCount>0&&selectedCount<displayed.length;
 }
 function duplicateGroups(items=duplicateItems){
   const taskType=config().task_type.toLocaleLowerCase('pt-BR'),parents=items.filter(item=>String(item.type).toLocaleLowerCase('pt-BR')!==taskType),tasks=items.filter(item=>String(item.type).toLocaleLowerCase('pt-BR')===taskType),byId=new Map(parents.map(item=>[String(item.id),item]));
   const children=new Map();for(const task of tasks){const key=String(task.parent??'');if(byId.has(key)){if(!children.has(key))children.set(key,[]);children.get(key).push(task)}}
   return {parents,tasks,byId,children,unmatched:tasks.filter(item=>!byId.has(String(item.parent??'')))};
 }
-function duplicateRow(item,{preview=false,child=false,contextOnly=false}={}){
-  const id=String(item.id??''),checkbox=preview||contextOnly?'':`<input type="checkbox" data-work-item-id="${esc(id)}" aria-label="Selecionar ${esc(item.type)} #${esc(id)}: ${esc(item.title)}" ${duplicateSelected.has(id)?'checked':''}>`;
-  return `<div class="duplicate-row${contextOnly?' duplicate-context-row':''}" role="listitem" data-item-id="${esc(id)}">${checkbox}<span class="id">#${esc(id)}</span><span class="duplicate-title ${child?'':'parent'}">${esc(item.title)}${item.position==='current'&&!preview?'<span class="duplicate-current-badge">Atual</span>':''}</span><span class="duplicate-state">${esc(item.state||'—')}</span><span class="duplicate-assignee">${esc(item.assigned_to||'—')}</span></div>`;
+function duplicateRow(item,{preview=false,child=false,contextParent=false}={}){
+  const id=String(item.id??''),checkbox=preview?'':`<input type="checkbox" data-work-item-id="${esc(id)}" aria-label="Selecionar ${esc(item.type)} #${esc(id)}: ${esc(item.title)}" ${duplicateSelected.has(id)?'checked':''}>`;
+  return `<div class="duplicate-row${contextParent?' duplicate-context-parent':''}" role="listitem" data-item-id="${esc(id)}">${checkbox}<span class="id">#${esc(id)}</span><span class="duplicate-title ${child?'':'parent'}">${esc(item.title)}${item.position==='current'&&!preview?'<span class="duplicate-current-badge">Atual</span>':''}</span><span class="duplicate-state">${esc(item.state||'—')}</span><span class="duplicate-assignee">${esc(item.assigned_to||'—')}</span></div>`;
 }
 function renderDuplicateList(preview=false){
   const target=preview?$('duplicate-preview-list'):$('duplicate-list');
@@ -515,17 +521,19 @@ function renderDuplicateList(preview=false){
   if(!visible.length){target.innerHTML=`<div class="duplicate-empty">${preview?'Nenhum item selecionado.':$('duplicate-assigned-only').checked?'Nenhum work item atribuído a você nesta Sprint e área.':'Nenhum work item encontrado nesta Sprint e área.'}</div>`;return}
   const {parents,children,unmatched}=duplicateGroups(visible),allById=new Map(duplicateItems.map(item=>[String(item.id),item]));
   const parentRows=parents.map(parent=>{const childItems=children.get(String(parent.id))||[];return `<div class="duplicate-group" role="group" aria-label="${esc(parent.type)} #${esc(parent.id)} ${esc(parent.title)}">${duplicateRow(parent,{preview})}${childItems.length?`<div class="duplicate-children" role="group" aria-label="Tasks de #${esc(parent.id)}">${childItems.map(item=>duplicateRow(item,{preview,child:true})).join('')}</div>`:''}</div>`});
-  const unmatchedRows=unmatched.map(item=>{const parent=allById.get(String(item.parent??''));return `<div class="duplicate-group" role="group" aria-label="Tasks${parent?` de ${esc(parent.title)}`:''}">${parent?`<div class="duplicate-context">PBI pai #${esc(parent.id)} · ${esc(parent.title)}${duplicateSelected.has(String(parent.id))?' · selecionado automaticamente':''}</div>`:''}${duplicateRow(item,{preview,child:true})}</div>`});
+  const unmatchedRows=[],renderedParents=new Set();
+  for(const item of unmatched){const parent=allById.get(String(item.parent??''));if(!parent){unmatchedRows.push(duplicateRow(item,{preview,child:true}));continue}const parentId=String(parent.id);if(renderedParents.has(parentId))continue;renderedParents.add(parentId);const siblings=unmatched.filter(task=>String(task.parent??'')===parentId);unmatchedRows.push(`<div class="duplicate-group" role="group" aria-label="Tasks de ${esc(parent.title)}">${duplicateRow(parent,{preview,contextParent:true})}<div class="duplicate-children" role="group" aria-label="Tasks de #${esc(parent.id)}">${siblings.map(task=>duplicateRow(task,{preview,child:true})).join('')}</div></div>`)}
   target.innerHTML=`${preview?'':`<div class="duplicate-list-head" aria-hidden="true"><span></span><span>Número</span><span>Título</span><span>Status</span><span>Responsável</span></div>`}${parentRows.join('')}${unmatchedRows.join('')}`;
 }
 async function loadDuplicateItems(){
   const originId=$('duplicate-origin').value;duplicateItems=[];duplicateSelected.clear();duplicateLoading=true;$('duplicate-parent-context-banner').classList.add('hidden');updateDuplicateSelection();$('duplicate-list').innerHTML='<div class="duplicate-empty"><span class="loading"><span class="spinner" aria-hidden="true"></span>Carregando work items…</span></div>';
   if(!originId){duplicateLoading=false;renderDuplicateList();updateDuplicateSelection();return}
   setDuplicateStatus('Consultando os itens da Sprint de origem…');
-  try{const result=await api('/api/duplicate/items',{...config(),origin_iteration_id:originId});duplicateItems=result.items||[];renderDuplicateList();setDuplicateStatus(`${duplicateItems.length} work items carregados.`,'ok')}
+  try{const result=await api('/api/duplicate/items',{...config(),origin_iteration_id:originId});duplicateItems=result.items||[];renderDuplicateList();setDuplicateStatus(duplicateLoadedMessage(),'ok')}
   catch(error){$('duplicate-list').innerHTML=`<div class="duplicate-empty">${esc(error.message)}</div>`;setDuplicateStatus(error.message,'error')}
   finally{duplicateLoading=false;updateDuplicateSelection()}
 }
+function duplicateLoadedMessage(){const visible=duplicateVisibleItems(),singular=visible.length===1;return `${visible.length} work item${singular?'':'s'} carregado${singular?'':'s'}${$('duplicate-assigned-only').checked?`, atribuíd${singular?'o':'os'} a você`:''}.`}
 async function loadDuplicateIterations(){
   if(duplicateIterationsLoaded)return;duplicateIterationsLoaded=true;
   for(const id of ['duplicate-origin','duplicate-destination'])$(id).disabled=true;
@@ -557,7 +565,7 @@ async function createDuplicateItems(){
 }
 $('duplicate-origin').addEventListener('change',loadDuplicateItems);
 $('duplicate-destination').addEventListener('change',()=>{if($('duplicate-origin').value===$('duplicate-destination').value)setDuplicateStatus('Origem e destino precisam ser Sprints diferentes.','error');else setDuplicateStatus('');updateDuplicateSelection()});
-$('duplicate-assigned-only').addEventListener('change',()=>{duplicateSelected.clear();renderDuplicateList();updateDuplicateSelection()});
+$('duplicate-assigned-only').addEventListener('change',()=>{duplicateSelected.clear();renderDuplicateList();updateDuplicateSelection();if(!duplicateLoading&&duplicateItems.length)setDuplicateStatus(duplicateLoadedMessage(),'ok')});
 function setDuplicateItemSelection(item,checked){
   const taskType=config().task_type.toLocaleLowerCase('pt-BR'),isTask=String(item.type).toLocaleLowerCase('pt-BR')===taskType;
   if(isTask){
@@ -568,7 +576,7 @@ function setDuplicateItemSelection(item,checked){
   const groupTasks=duplicateItems.filter(row=>String(row.type).toLocaleLowerCase('pt-BR')===taskType&&String(row.parent??'')===String(item.id));
   for(const row of [item,...groupTasks]){if(checked)duplicateSelected.add(String(row.id));else duplicateSelected.delete(String(row.id))}
 }
-$('duplicate-select-all').addEventListener('click',()=>{for(const item of duplicateVisibleItems())setDuplicateItemSelection(item,true);renderDuplicateList();updateDuplicateSelection()});
+$('duplicate-select-all').addEventListener('change',event=>{if(event.target.checked){for(const item of duplicateDisplayedItems())setDuplicateItemSelection(item,true)}else duplicateSelected.clear();renderDuplicateList();updateDuplicateSelection()});
 $('duplicate-preview-button').addEventListener('click',openDuplicatePreview);
 $('duplicate-cancel').addEventListener('click',()=>$('duplicate-preview').close());
 $('duplicate-preview').addEventListener('cancel',event=>{if(duplicateCreating)event.preventDefault()});

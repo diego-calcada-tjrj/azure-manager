@@ -11,7 +11,7 @@ test('pré-visualiza somente a seleção e cancelar preserva a seleção sem cri
   await expect(origin.locator('option')).not.toHaveCount(0);
   await expect(destination.locator('option')).not.toHaveCount(0);
   await expect(page.locator('#duplicate-list')).not.toContainText('Carregando work items', { timeout: 60_000 });
-  const hasParentContext = await page.locator('#duplicate-list .duplicate-context').count() > 0;
+  const hasParentContext = await page.locator('#duplicate-list .duplicate-context-parent').count() > 0;
   if (hasParentContext) await expect(page.locator('#duplicate-parent-context-banner')).toBeVisible();
   else await expect(page.locator('#duplicate-parent-context-banner')).toBeHidden();
 
@@ -22,8 +22,14 @@ test('pré-visualiza somente a seleção e cancelar preserva a seleção sem cri
   const firstItemId = await checkboxes.first().getAttribute('data-work-item-id');
   await checkboxes.first().check();
   await expect(page.locator('#duplicate-list input:checked')).not.toHaveCount(0);
-  await page.getByRole('button', { name: 'Selecionar Todos' }).click();
+  const selectAll = page.getByRole('checkbox', { name: 'Selecionar Todos' });
+  await selectAll.check();
+  await expect(selectAll).toBeChecked();
   await expect(page.locator('#duplicate-list input:not(:checked)')).toHaveCount(0);
+  await selectAll.uncheck();
+  await expect(selectAll).not.toBeChecked();
+  await expect(page.locator('#duplicate-list input:checked')).toHaveCount(0);
+  await selectAll.check();
   await expect(page.getByRole('button', { name: 'Pré-visualizar' })).toBeEnabled();
   await page.getByRole('button', { name: 'Pré-visualizar' }).click();
 

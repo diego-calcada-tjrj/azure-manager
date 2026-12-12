@@ -191,6 +191,10 @@
     .command-table th { position: sticky; top: 0; background: #17334e; color: #afc2d4; font: 600 11px system-ui; }
     .command-table td { color: #d9e4ef; }
     .command-table .cmd { color: #f1f5f9; white-space: pre-wrap; word-break: break-word; }
+    .command-response { min-width: 100px; max-width: 460px; }
+    .command-response summary { color: #9bd3f7; cursor: pointer; font: 600 11px system-ui; }
+    .command-response pre { max-width: 70vw; max-height: 38vh; margin: 7px 0 0; overflow: auto; border-color: #37536d; background: #0a1b2a; color: #d9e4ef; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .command-response-hint { max-width: 360px; margin: 7px 0 0; color: #afc2d4; font: 11px/1.45 system-ui; }
     .command-state { font: 600 11px system-ui; white-space: nowrap; }
     .command-state.success { color: #6dd5a0; }
     .command-state.error { color: #ff8989; }
@@ -346,7 +350,7 @@
           <div><label for="early_sprint_days">Limite para usar a Sprint corrente (dias)</label><input id="early_sprint_days" type="number" min="0" max="30"></div>
         </div>
         <label class="theme-pref sensitive-pref"><input id="dark-theme" type="checkbox"><span>Usar tema escuro<small>Aplica a aparência escura neste navegador.</small></span></label>
-        <label class="sensitive-pref"><input id="show-sensitive-commands" type="checkbox"><span>Exibir informações sensíveis no console<small>Mostra organização, projeto, equipe e o texto das consultas WIQL.</small></span></label>
+        <label class="sensitive-pref"><input id="show-sensitive-commands" type="checkbox"><span>Exibir informações sensíveis no console<small>Mostra organização, projeto, consultas WIQL e retornos das APIs.</small></span></label>
         <div class="toolbar"><button id="save-settings" class="primary">Salvar configurações</button><button id="login" class="secondary">Entrar com Microsoft</button><span id="settings-status" class="status"></span></div>
         <div id="auth-box" class="hidden"><p class="status">Conclua a autenticação ou o MFA na página aberta pelo Azure CLI. Se for solicitado um código de dispositivo, a instrução aparece abaixo:</p><pre id="auth-output"></pre></div>
       </div>
@@ -386,11 +390,14 @@ function renderCommands(commands){
   $('command-indicator').classList.toggle('running',running);
   if(!commands.length){$('command-content').className='command-empty';$('command-content').textContent='Nenhum comando executado nesta sessão.';return}
   $('command-content').className='';
-  $('command-content').innerHTML=`<table class="command-table"><thead><tr><th>Horário</th><th>Comando</th><th>Estado</th><th>Duração</th><th>Resultado</th></tr></thead><tbody>${[...commands].reverse().map(c=>{
+  $('command-content').innerHTML=`<table class="command-table"><thead><tr><th>Horário</th><th>Comando</th><th>Estado</th><th>Duração</th><th>Resultado</th><th>Retorno da API</th></tr></thead><tbody>${[...commands].reverse().map(c=>{
     const time=new Date(c.timestamp).toLocaleTimeString('pt-BR');
     const label={running:'Executando',success:'Concluído',error:'Falhou'}[c.status]||c.status;
     const duration=c.duration_ms===null?'—':`${(c.duration_ms/1000).toFixed(1)} s`;
-    return `<tr><td>${esc(time)}</td><td class="cmd">${esc(c.command)}</td><td><span class="command-state ${esc(c.status)}">${esc(label)}</span></td><td>${esc(duration)}</td><td>${esc(c.result)}</td></tr>`
+    const response=c.has_response
+      ?`<details class="command-response"><summary>Ver retorno</summary>${c.response!==undefined?`<pre>${esc(c.response)}</pre>`:'<p class="command-response-hint">Ative “Exibir informações sensíveis no console” em Configurações para revelar o retorno.</p>'}</details>`
+      :'—';
+    return `<tr><td>${esc(time)}</td><td class="cmd">${esc(c.command)}</td><td><span class="command-state ${esc(c.status)}">${esc(label)}</span></td><td>${esc(duration)}</td><td>${esc(c.result)}</td><td>${response}</td></tr>`
   }).join('')}</tbody></table>`;
 }
 let showSensitiveCommands=false,lastCommandSnapshot='';

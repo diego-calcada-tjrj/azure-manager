@@ -41,6 +41,7 @@ AUTH_STATE = {"running": False, "output": "", "success": None}
 COMMAND_LOG_LOCK = threading.Lock()
 COMMAND_LOG = []
 COMMAND_LOG_LIMIT = 200
+COMMAND_RESPONSE_LIMIT = 100_000
 COMMAND_LOG_ID = 0
 
 
@@ -107,18 +108,24 @@ def command_started(args):
             "status": "running",
             "duration_ms": None,
             "result": "Em execução",
+            "_response": None,
         }
         COMMAND_LOG.append(entry)
         del COMMAND_LOG[:-COMMAND_LOG_LIMIT]
         return entry["id"]
 
 
-def command_finished(entry_id, status, result, started_at):
+def command_finished(entry_id, status, result, started_at, response=None):
     duration = round((datetime.now().timestamp() - started_at) * 1000)
     with COMMAND_LOG_LOCK:
         entry = next((item for item in COMMAND_LOG if item["id"] == entry_id), None)
         if entry:
             entry.update({"status": status, "duration_ms": duration, "result": result})
+            if response is not None:
+                response = str(response)
+                if len(response) > COMMAND_RESPONSE_LIMIT:
+                    response = response[:COMMAND_RESPONSE_LIMIT] + "\n… retorno truncado no limite do console."
+                entry["_response"] = response
 
 
 def connection_status(config):
@@ -166,17 +173,19 @@ def run_az(args, timeout=120):
         command_finished(log_id, "error", f"Falha ao iniciar: {type(exc).__name__}", started_at)
         raise
     if proc.returncode:
-        command_finished(log_id, "error", f"Finalizado com código {proc.returncode}", started_at)
+        command_finished(log_id, "error", f"Finalizado com código {proc.returncode}", started_at, proc.stdout or proc.stderr)
         msg = (proc.stderr or proc.stdout).strip()
         if "az login" in msg.lower() or "not logged" in msg.lower() or "authentication" in msg.lower():
             msg = "Sessão do Azure CLI ausente ou expirada. Use o botão Entrar com Microsoft.\n" + msg
         raise AppError(msg[-3500:] or "O Azure CLI retornou um erro.")
-    command_finished(log_id, "success", f"Concluído com código {proc.returncode}", started_at)
     try:
-        return json.loads(proc.stdout) if proc.stdout.strip() else None
+        parsed = json.loads(proc.stdout) if proc.stdout.strip() else None
     except json.JSONDecodeError as exc:
-        command_finished(log_id, "error", "Resposta JSON inválida", started_at)
+        command_finished(log_id, "error", "Resposta JSON inválida", started_at, proc.stdout)
         raise AppError("Resposta inesperada do Azure CLI: " + proc.stdout[:500]) from exc
+    response = json.dumps(parsed, ensure_ascii=False, indent=2) if proc.stdout.strip() else ""
+    command_finished(log_id, "success", f"Concluído com código {proc.returncode}", started_at, response)
+    return parsed
 
 
 def context_args(config):
@@ -479,9 +488,13 @@ class Handler(BaseHTTPRequestHandler):
             with COMMAND_LOG_LOCK:
                 entries = [dict(entry) for entry in COMMAND_LOG]
             for entry in entries:
+                entry["has_response"] = bool(entry.get("_response"))
                 if show_sensitive:
                     entry["command"] = entry["_sensitive_command"]
+                    if entry.get("_response"):
+                        entry["response"] = entry["_response"]
                 entry.pop("_sensitive_command", None)
+                entry.pop("_response", None)
             self.send_json({"commands": entries})
         elif path == "/api/status":
             with AUTH_LOCK:

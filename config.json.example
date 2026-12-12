@@ -1,0 +1,8 @@
+{
+  "organization": "",
+  "project": "",
+  "team": "",
+  "area": "eproc\\eproc\\DIDEP",
+  "log_max_size_mb": 10,
+  "log_retention_days": 30
+}

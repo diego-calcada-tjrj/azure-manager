@@ -57,7 +57,7 @@ O relatório HTML abre automaticamente fora do CI. No pipeline, HTML e diagnóst
 
 ## Primeiro uso
 
-1. Em **Configurações**, informe a URL da organização, o projeto e o nome da equipe do Azure Boards.
+1. Na primeira execução de `./run.sh`, a aplicação cria `config.json` a partir de `config.json.example` se o arquivo ainda não existir. Edite a organização, o projeto e a equipe do Azure Boards em **Configurações**.
 2. Confirme o caminho `eproc\eproc\DIDEP` e salve as configurações. A duplicação usa os tipos fixos `Product Backlog Item` e `Task`.
 3. A faixa de conexão, visível em todas as telas, indica se o acesso está válido. Se necessário, clique em **Entrar com Microsoft** para autenticar pelo Azure CLI.
 4. Use **Sprints do time** para navegar pelo calendário (três anteriores e três próximas inicialmente; role à esquerda para carregar mais anteriores e use o botão para carregar todas as próximas) e consultar, em cada Sprint, a capacidade agregada e os dias de folga da equipe.

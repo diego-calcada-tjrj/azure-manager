@@ -43,7 +43,7 @@ module.exports = defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: `${python} app.py`,
+    command: `npm run build && ${python} app.py`,
     url: `http://127.0.0.1:${port}`,
     env: serverEnv,
     reuseExistingServer: false,

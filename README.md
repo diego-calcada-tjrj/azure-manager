@@ -7,9 +7,9 @@ Aplicação local para consultar Sprints do Azure Boards e duplicar work items e
 - **Windows:** execute `run.bat`.
 - **Linux/macOS:** execute `./run.sh` (se necessário, antes rode `chmod +x run.sh`).
 
-A aplicação abre `http://127.0.0.1:8765` no navegador. Python 3.10 ou superior e Azure CLI precisam estar instalados. O programa não instala softwares no computador. A extensão `azure-devops` do Azure CLI é instalada automaticamente pelo próprio CLI na primeira operação que a utiliza.
+A aplicação abre `http://127.0.0.1:8765` no navegador. Python 3.10 ou superior, Node.js 20.19 ou superior, npm e Azure CLI precisam estar instalados. Na primeira execução, instale as dependências do frontend com `npm install`; os inicializadores compilam o Vue com Vite e iniciam o servidor Python. O programa não instala softwares no computador. A extensão `azure-devops` do Azure CLI é instalada automaticamente pelo próprio CLI na primeira operação que a utiliza.
 
-Durante o desenvolvimento, o servidor reinicia automaticamente quando `app.py` ou os módulos em `azure_planner/` mudam. Alterações em `index.html` são detectadas pelo navegador aberto, que recarrega a página em seguida.
+O frontend Vue fica em `frontend/src/` e usa Vite para gerar os arquivos em `dist/`. O servidor Python atende a aplicação compilada e as rotas JSON `/api/*`; não há dependência do servidor de desenvolvimento para uso normal. Durante o desenvolvimento, rode `npm run dev` e, em outro terminal, `python app.py` após compilar com `npm run build`. O servidor reinicia automaticamente quando `app.py` ou os módulos em `azure_planner/` mudam; a interface recarrega quando o build muda.
 
 ## Testes de interface
 
@@ -31,7 +31,7 @@ Instalação oficial do Azure CLI: <https://learn.microsoft.com/cli/azure/instal
 
 Os testes Playwright estão em TypeScript e organizados por funcionalidade em `tests/e2e/`. Page Objects por tela ficam em `tests/pages/`, fixtures compartilhadas em `tests/fixtures/` e lógica reutilizável de autenticação/configuração em `tests/support/`. As fixtures usam um contexto de navegador novo por teste; `connectedApp` valida a configuração permitida e a sessão real do Azure CLI. Não há criação ou alteração de dados no Boards.
 
-`npm run lint` analisa os arquivos JavaScript, os scripts embutidos em `index.html` e os testes TypeScript. `npm run typecheck` verifica os tipos dos testes. A execução mantém Chromium visível e sequencial para permitir autenticação interativa e MFA. Os cenários E2E permanecem somente leitura; eles não acionam a criação da tela **Duplicar Sprint**.
+`npm run lint` analisa os arquivos JavaScript, TypeScript e Vue. `npm run typecheck` verifica os tipos do frontend e dos testes; `npm run build` valida e compila a aplicação. A execução mantém Chromium visível e sequencial para permitir autenticação interativa e MFA. Os cenários E2E permanecem somente leitura; eles não acionam a criação da tela **Duplicar Sprint**.
 
 Antes de iniciar a suíte, defina `PLAYWRIGHT_NON_PROD_ORGANIZATION` e `PLAYWRIGHT_NON_PROD_PROJECT` para a organização e o projeto de teste não produtivos. O executor compara esses valores com a configuração temporária antes de abrir a interface; sem correspondência, nenhum teste de navegador é iniciado. Por exemplo, no Bash:
 

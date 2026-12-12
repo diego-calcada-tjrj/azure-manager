@@ -1,5 +1,16 @@
 @echo off
 cd /d "%~dp0"
+where npm >nul 2>nul
+if %errorlevel% neq 0 (
+  echo Node.js e npm nao encontrados. Instale Node.js e execute npm install nesta pasta.
+  pause
+  exit /b 1
+)
+npm run build
+if %errorlevel% neq 0 (
+  pause
+  exit /b 1
+)
 where py >nul 2>nul
 if %errorlevel%==0 (
   py -3 app.py

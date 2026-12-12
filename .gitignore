@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 config.json
 node_modules/
+dist/
 playwright-report/
 test-results/
 # Legacy Allure outputs are retained locally but are no longer generated.

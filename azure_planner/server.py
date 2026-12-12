@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import mimetypes
 import os
 import subprocess
 import sys
@@ -13,7 +14,7 @@ import webbrowser
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from .boards import (
     connection_status, create_sprint_duplicates, duplicate_iterations,
@@ -38,6 +39,22 @@ def backend_build_id():
 
 
 class Handler(BaseHTTPRequestHandler):
+    def send_file(self, path):
+        try:
+            body = path.read_bytes()
+        except OSError:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", mimetypes.guess_type(path.name)[0] or "application/octet-stream")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store" if path.name == "index.html" else "public, max-age=31536000, immutable")
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
     def send_json(self, data, status=200):
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
@@ -79,23 +96,22 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"az_available": az_available(), "config": load_config(), "auth": auth})
         elif path == "/api/version":
             try:
-                frontend = hashlib.sha256((ROOT / "index.html").read_bytes()).hexdigest()
+                frontend = hashlib.sha256((ROOT / "dist" / "index.html").read_bytes()).hexdigest()
             except OSError:
                 frontend = "unavailable"
             self.send_json({"server": backend_build_id(), "frontend": frontend})
-        elif path == "/":
-            try:
-                body = (ROOT / "index.html").read_bytes()
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(body)))
-                self.send_header("Cache-Control", "no-store")
-                self.end_headers()
-                self.wfile.write(body)
-            except OSError:
-                self.send_error(404)
         else:
-            self.send_error(404)
+            dist = (ROOT / "dist").resolve()
+            requested = (dist / unquote(path.lstrip("/"))).resolve()
+            if requested != dist and dist not in requested.parents:
+                self.send_error(404)
+                return
+            if path == "/" or not requested.is_file():
+                requested = dist / "index.html"
+            if not requested.is_file():
+                self.send_error(503, "Frontend Vue não compilado; execute npm run build.")
+                return
+            self.send_file(requested)
 
     def do_POST(self):
         try:

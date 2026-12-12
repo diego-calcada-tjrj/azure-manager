@@ -2,11 +2,13 @@ const js = require('@eslint/js');
 const globals = require('globals');
 const html = require('eslint-plugin-html');
 const tseslint = require('typescript-eslint');
+const vue = require('eslint-plugin-vue');
 
 module.exports = tseslint.config(
   {
     ignores: [
       'node_modules/**',
+      'dist/**',
       'playwright-report/**',
       'test-results/**',
       'allure-results/**',
@@ -18,8 +20,20 @@ module.exports = tseslint.config(
     ...config,
     files: ['**/*.ts'],
   })),
+  ...vue.configs['flat/recommended'],
   {
-    files: ['**/*.js', '**/*.cjs', '**/*.ts'],
+    files: ['**/*.vue'],
+    languageOptions: {
+      parserOptions: { parser: tseslint.parser, extraFileExtensions: ['.vue'] },
+      globals: { ...globals.browser, ...globals.node },
+    },
+  },
+  {
+    files: ['frontend/src/**/*.{ts,vue}'],
+    languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ['**/*.js', '**/*.cjs', '**/*.ts', '**/*.vue'],
     languageOptions: {
       globals: globals.node,
     },

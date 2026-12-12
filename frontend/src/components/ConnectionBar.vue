@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import type { ConnectionState } from '../types';
+
 defineProps<{
-  state: string;
+  state: ConnectionState;
   title: string;
   detail: string;
   userName: string;

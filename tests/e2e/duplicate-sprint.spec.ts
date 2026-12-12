@@ -72,6 +72,7 @@ test('seleção do PBI e das Tasks irmãs mantém as regras independentes', asyn
   await expect(tasks.first()).not.toBeChecked();
   await expect(tasks.nth(1)).toBeChecked();
   await expect(parent).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Selecionar Todos' })).toHaveJSProperty('indeterminate', true);
 
   await parent.uncheck();
   for (let index = 0; index < await tasks.count(); index += 1) await expect(tasks.nth(index)).not.toBeChecked();

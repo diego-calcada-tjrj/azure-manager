@@ -25,6 +25,20 @@ export interface Sprint {
   position?: 'past' | 'current' | 'future' | '';
 }
 
+export interface SprintWindow {
+  sprints: Sprint[];
+  total: number;
+  has_older: boolean;
+  has_newer: boolean;
+}
+
+export interface SprintCapacity {
+  total_capacity_per_day: number;
+  total_individual_days_off: number;
+  members_with_capacity: number;
+  team_days_off: Array<{ start: string; end: string }>;
+}
+
 export interface WorkItem {
   id: string | number;
   title: string;
@@ -48,4 +62,28 @@ export interface CommandEntry {
   result: string;
   has_response: boolean;
   response?: string;
+}
+
+export type ConnectionState =
+  | 'connected'
+  | 'checking'
+  | 'auth_pending'
+  | 'configure'
+  | 'cli_missing'
+  | 'login_required'
+  | 'login_blocked'
+  | 'permission_denied'
+  | 'auth_failed'
+  | 'error';
+
+export interface ConnectionStatus {
+  state: ConnectionState;
+  detail: string;
+  user_name?: string;
+}
+
+export interface AuthState {
+  running: boolean;
+  output: string;
+  success: boolean | null;
 }

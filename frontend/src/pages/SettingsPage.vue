@@ -1,18 +1,27 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue';
 import { postJson } from '../services/api';
+import { readBooleanPreference, writePreference } from '../services/preferences';
 import type { AppConfig } from '../types';
-const props = defineProps<{ config: AppConfig; authOutput: string; active: boolean }>();
+const props = defineProps<{ config: AppConfig; authOutput: string }>();
 const emit = defineEmits<{ saved: [config: AppConfig]; login: []; sensitiveChange: [enabled: boolean] }>();
 const fields = reactive({ ...props.config });
+const settingFields = [
+  { key: 'organization', label: 'Organização (URL)', placeholder: 'https://dev.azure.com/sua-organizacao', wide: true },
+  { key: 'project', label: 'Projeto', placeholder: 'Nome do projeto' },
+  { key: 'team', label: 'Equipe', placeholder: 'Nome da equipe' },
+  { key: 'area', label: 'Area Path' },
+  { key: 'pbi_type', label: 'Tipo de PBI', placeholder: 'Product Backlog Item' },
+  { key: 'task_type', label: 'Tipo de Task', placeholder: 'Task' },
+] satisfies Array<{ key: keyof AppConfig; label: string; placeholder?: string; wide?: boolean }>;
 const status = ref('');
 const statusKind = ref('');
 const saving = ref(false);
 const dark = ref(document.documentElement.dataset.theme === 'dark');
-const showSensitive = ref(localStorage.getItem('show-sensitive-commands') === 'true');
+const showSensitive = ref(readBooleanPreference('show-sensitive-commands'));
 watch(() => props.config, value => Object.assign(fields, value), { deep: true });
-function toggleTheme() { const theme = dark.value ? 'dark' : 'light'; document.documentElement.dataset.theme = theme; localStorage.setItem('app-theme', theme); }
-function toggleSensitive() { localStorage.setItem('show-sensitive-commands', String(showSensitive.value)); emit('sensitiveChange', showSensitive.value); }
+function toggleTheme() { const theme = dark.value ? 'dark' : 'light'; document.documentElement.dataset.theme = theme; writePreference('app-theme', theme); }
+function toggleSensitive() { writePreference('show-sensitive-commands', showSensitive.value); emit('sensitiveChange', showSensitive.value); }
 async function save() {
   saving.value = true; status.value = ''; statusKind.value = '';
   try { const result = await postJson<{ config: AppConfig }>('/api/config', fields); Object.assign(fields, result.config); status.value = 'Configurações salvas.'; statusKind.value = 'ok'; emit('saved', result.config); }
@@ -31,46 +40,9 @@ async function save() {
     <div class="card">
       <h2>Conexão e parâmetros</h2>
       <div class="grid">
-        <div class="wide">
-          <label for="organization">Organização (URL)</label><input
-            id="organization"
-            v-model="fields.organization"
-            placeholder="https://dev.azure.com/sua-organizacao"
-          >
-        </div>
-        <div>
-          <label for="project">Projeto</label><input
-            id="project"
-            v-model="fields.project"
-            placeholder="Nome do projeto"
-          >
-        </div>
-        <div>
-          <label for="team">Equipe</label><input
-            id="team"
-            v-model="fields.team"
-            placeholder="Nome da equipe"
-          >
-        </div>
-        <div>
-          <label for="area">Area Path</label><input
-            id="area"
-            v-model="fields.area"
-          >
-        </div>
-        <div>
-          <label for="pbi_type">Tipo de PBI</label><input
-            id="pbi_type"
-            v-model="fields.pbi_type"
-            placeholder="Product Backlog Item"
-          >
-        </div>
-        <div>
-          <label for="task_type">Tipo de Task</label><input
-            id="task_type"
-            v-model="fields.task_type"
-            placeholder="Task"
-          >
+        <div v-for="field in settingFields" :key="field.key" :class="{ wide: field.wide }">
+          <label :for="field.key">{{ field.label }}</label>
+          <input :id="field.key" v-model="fields[field.key]" :placeholder="field.placeholder">
         </div>
       </div>
       <label class="theme-pref sensitive-pref"><input

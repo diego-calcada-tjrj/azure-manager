@@ -27,6 +27,11 @@ module.exports = tseslint.config(
       parserOptions: { parser: tseslint.parser, extraFileExtensions: ['.vue'] },
       globals: { ...globals.browser, ...globals.node },
     },
+    rules: {
+      'vue/max-attributes-per-line': 'off',
+      'vue/singleline-html-element-content-newline': 'off',
+      'vue/multiline-html-element-content-newline': 'off',
+    },
   },
   {
     files: ['frontend/src/**/*.{ts,vue}'],

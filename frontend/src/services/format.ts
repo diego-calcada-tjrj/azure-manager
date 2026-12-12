@@ -14,9 +14,3 @@ export function formatCompactDate(value: string | null | undefined): string {
   }).formatToParts(date).map(part => [part.type, part.value]));
   return `${parts.day}/${parts.month.replace(/\./g, '').toLocaleLowerCase('pt-BR')}/${parts.year}`;
 }
-
-export function escapeHtml(value: unknown): string {
-  return String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  })[char] || char);
-}

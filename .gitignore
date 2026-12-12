@@ -5,7 +5,4 @@ logs/
 node_modules/
 playwright-report/
 test-results/
-# Legacy Allure outputs are retained locally but are no longer generated.
-allure-results/
-allure-report/
 .eslintcache

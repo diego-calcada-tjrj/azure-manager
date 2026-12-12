@@ -31,7 +31,7 @@ Instalação oficial do Azure CLI: <https://learn.microsoft.com/cli/azure/instal
 
 Os testes Playwright estão em TypeScript e organizados por funcionalidade em `tests/e2e/`. Page Objects por tela ficam em `tests/pages/`, fixtures compartilhadas em `tests/fixtures/` e lógica reutilizável de autenticação/configuração em `tests/support/`. As fixtures usam um contexto de navegador novo por teste; `connectedApp` valida a configuração permitida e a sessão real do Azure CLI. Não há criação ou alteração de dados no Boards.
 
-`npm run lint` analisa os arquivos JavaScript, os scripts embutidos em `index.html` e os testes TypeScript. `npm run typecheck` verifica os tipos dos testes. A execução mantém Chromium visível e sequencial para permitir autenticação interativa e MFA.
+`npm run lint` analisa os arquivos JavaScript, os scripts embutidos em `index.html` e os testes TypeScript. `npm run typecheck` verifica os tipos dos testes. A execução mantém Chromium visível e sequencial para permitir autenticação interativa e MFA. Os cenários E2E permanecem somente leitura; eles não acionam a criação da tela **Duplicar Sprint**.
 
 Antes de iniciar a suíte, defina `PLAYWRIGHT_NON_PROD_ORGANIZATION` e `PLAYWRIGHT_NON_PROD_PROJECT` para a organização e o projeto de teste não produtivos. O executor compara esses valores com a configuração temporária antes de abrir a interface; sem correspondência, nenhum teste de navegador é iniciado. Por exemplo, no Bash:
 
@@ -61,6 +61,7 @@ O relatório HTML abre automaticamente fora do CI. No pipeline, HTML e diagnóst
 2. Confirme o caminho `eproc\eproc\DIDEP` e o tipo de item de backlog do processo do projeto (`Product Backlog Item` ou `User Story`, por exemplo); salve as configurações.
 3. A faixa de conexão, visível em todas as telas, indica se o acesso está válido. Se necessário, clique em **Entrar com Microsoft** para autenticar pelo Azure CLI.
 4. Use **Sprint atual** para consultar os itens da Sprint corrente, **Sprints do time** para navegar pelo calendário (três anteriores e três próximas inicialmente; role à esquerda para carregar mais anteriores e use o botão para carregar todas as próximas) e abrir, em cada Sprint, a capacidade agregada e os dias de folga da equipe consultados no Azure Boards. Em **Criar novo planejamento**, altere a Sprint selecionada para recalcular as sugestões e confira o responsável pela ocorrência mais recente de cada PBI.
+5. Em **Duplicar Sprint**, escolha origem e destino, selecione os PBIs/Tasks e confira a prévia compacta. Selecionar um PBI inclui todas as Tasks filhas; selecionar uma Task inclui o PBI e o grupo de Tasks. **Cancelar** fecha a prévia sem enviar alterações. **Criar WI’s** cria os itens selecionados no destino, preservando tipo, título, descrição, tags, área e responsável; o Azure Boards aplica o estado padrão do tipo e as Tasks são relacionadas ao PBI copiado.
 
 O login usa `az login --allow-no-subscriptions`, permitindo que o Azure CLI escolha o fluxo interativo padrão. O parâmetro permite autenticar uma conta sem assinatura Azure; ele não substitui permissões no Azure DevOps. A faixa testa o acesso listando as iterações da equipe, diferenciando login necessário de falta de permissão. O Azure CLI mantém a sessão para reutilização entre consultas.
 
@@ -75,4 +76,4 @@ O login usa `az login --allow-no-subscriptions`, permitindo que o Azure CLI esco
 
 ## Observações
 
-O sistema só sugere itens que consegue associar a um PBI pai recorrente. Nesta versão, as consultas são somente leitura: nenhum item é criado ou alterado no Azure Boards. A porta pode ser alterada definindo `AZURE_PLANNER_PORT` antes de iniciar.
+O planejamento recorrente continua sendo somente leitura. A ação **Criar WI’s** da tela **Duplicar Sprint** grava itens no Azure Boards e deve ser usada somente quando essa operação for desejada; confira a origem, o destino e a prévia antes de confirmar. Se a criação falhar parcialmente, a interface informa os IDs já criados e bloqueia uma nova tentativa na mesma prévia para evitar duplicatas. A porta pode ser alterada definindo `AZURE_PLANNER_PORT` antes de iniciar.

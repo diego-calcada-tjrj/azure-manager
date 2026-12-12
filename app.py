@@ -79,9 +79,15 @@ def display_command(args, redact=True):
     redact_next = None
     for arg in args:
         if redact_next:
-            safe.append(redact_next)
+            marker = redact_next
             redact_next = None
-            continue
+            if marker == "<campos>" and not arg.startswith("--"):
+                safe.append(marker)
+                redact_next = marker
+                continue
+            if marker != "<campos>":
+                safe.append(marker)
+                continue
         if arg.startswith(("project=", "team=")):
             safe.append(arg.split("=", 1)[0] + "=<redigido>")
             continue
@@ -91,6 +97,12 @@ def display_command(args, redact=True):
         elif arg == "--wiql":
             safe.append(arg)
             redact_next = "<consulta WIQL>"
+        elif arg == "--fields":
+            safe.append(arg)
+            redact_next = "<campos>"
+        elif arg in ("--title", "--description", "--assigned-to", "--area", "--iteration", "--target-id", "--id"):
+            safe.append(arg)
+            redact_next = "<redigido>"
         else:
             safe.append(str(arg))
     return "az " + " ".join(safe)
@@ -231,6 +243,8 @@ def flatten_items(raw):
             "state": fields.get("System.State", fields.get("state", "")),
             "assigned_to": assigned,
             "assigned_identity": assigned_identity,
+            "description": fields.get("System.Description", fields.get("description", "")),
+            "tags": fields.get("System.Tags", fields.get("tags", "")),
         })
     return result
 
@@ -327,6 +341,106 @@ def current_sprint_items(config):
         item["assigned_to_me"] = item["id"] is not None and str(item["id"]) in my_item_ids
     items.sort(key=lambda item: (item["type"] == config["task_type"], item["type"].casefold(), item["title"].casefold()))
     return {"sprint": sprint_view(current), "items": items, "can_filter_my_items": True}
+
+
+def duplicate_iterations(config):
+    iterations, current = team_iterations(config)
+    result = []
+    for item in iterations:
+        entry = sprint_view(item)
+        entry.update({"id": str(item.get("id") or ""), "position": "current" if item["path"] == current["path"] else ""})
+        result.append(entry)
+    return result
+
+
+def duplicate_sprint_items(config, iteration_id):
+    iterations, _ = team_iterations(config)
+    source = next((item for item in iterations if str(item.get("id") or "") == str(iteration_id)), None)
+    if source is None:
+        raise AppError("A Sprint de origem não pertence à equipe configurada.")
+    path = source["path"].replace("'", "''")
+    area = config["area"].replace("'", "''")
+    pbi_type = config["pbi_type"].replace("'", "''")
+    task_type = config["task_type"].replace("'", "''")
+    wiql = (
+        "SELECT [System.Id], [System.Title], [System.WorkItemType], [System.IterationPath], "
+        "[System.AreaPath], [System.Parent], [System.State], [System.AssignedTo], [System.Description], "
+        "[System.Tags] FROM WorkItems WHERE "
+        f"[System.AreaPath] UNDER '{area}' AND [System.IterationPath] = '{path}' "
+        f"AND [System.WorkItemType] IN ('{pbi_type}', '{task_type}')"
+    )
+    raw = run_az(["boards", "query", "--wiql", wiql, *context_args(config)])
+    items = [item for item in flatten_items(raw) if item["title"]]
+    items.sort(key=lambda item: (item["type"].casefold() == config["task_type"].casefold(), item["type"].casefold(), item["title"].casefold()))
+    return {"origin": sprint_view(source), "items": items}
+
+
+def create_sprint_duplicates(config, origin_id, destination_id, selected_ids):
+    if not isinstance(selected_ids, list) or not selected_ids:
+        raise AppError("Selecione pelo menos um work item para criar a cópia.")
+    if len(selected_ids) > 1000:
+        raise AppError("Selecione no máximo 1000 work items por operação.")
+    selected_ids = list(dict.fromkeys(str(item_id) for item_id in selected_ids))
+    if any(not re.fullmatch(r"[1-9][0-9]*", item_id) for item_id in selected_ids):
+        raise AppError("A seleção contém um identificador de work item inválido.")
+
+    iterations, _ = team_iterations(config)
+    source = next((item for item in iterations if str(item.get("id") or "") == str(origin_id)), None)
+    destination = next((item for item in iterations if str(item.get("id") or "") == str(destination_id)), None)
+    if source is None or destination is None:
+        raise AppError("As Sprints de origem e destino devem pertencer à equipe configurada.")
+    if source["path"] == destination["path"]:
+        raise AppError("Escolha Sprints diferentes para origem e destino.")
+
+    available = duplicate_sprint_items(config, origin_id)["items"]
+    available_by_id = {str(item["id"]): item for item in available if item["id"] is not None}
+    missing = [item_id for item_id in selected_ids if item_id not in available_by_id]
+    if missing:
+        raise AppError("Um ou mais work items selecionados não pertencem mais à Sprint de origem. Atualize a lista e tente novamente.")
+
+    selected = [available_by_id[item_id] for item_id in selected_ids]
+    selected.sort(key=lambda item: (item["type"].casefold() == config["task_type"].casefold(), item["type"].casefold(), item["title"].casefold()))
+    created = []
+    new_id_by_source_id = {}
+    try:
+        for item in selected:
+            args = [
+                "boards", "work-item", "create",
+                "--title", item["title"],
+                "--type", item["type"],
+                "--area", item["area"] or config["area"],
+                "--iteration", destination["path"],
+                *context_args(config),
+            ]
+            if item["assigned_identity"]:
+                args.extend(["--assigned-to", item["assigned_identity"]])
+            if item["description"]:
+                args.extend(["--description", item["description"]])
+            fields = []
+            if item["tags"]:
+                fields.append(f"System.Tags={item['tags']}")
+            if fields:
+                args.extend(["--fields", *fields])
+
+            result = run_az(args)
+            new_id = result.get("id") if isinstance(result, dict) else None
+            if not new_id:
+                raise AppError(f"O Azure Boards não retornou o ID criado para o work item #{item['id']}.")
+            created_item = {"source_id": item["id"], "id": new_id, "type": item["type"], "title": item["title"]}
+            created.append(created_item)
+            new_id_by_source_id[str(item["id"])] = str(new_id)
+
+            if item["type"].casefold() == config["task_type"].casefold() and item["parent"] is not None:
+                parent_id = new_id_by_source_id.get(str(item["parent"]), str(item["parent"]))
+                run_az([
+                    "boards", "work-item", "relation", "add",
+                    "--id", str(new_id), "--relation-type", "parent", "--target-id", parent_id,
+                    "--org", config["organization"], "--output", "json",
+                ])
+    except Exception as exc:
+        return {"complete": False, "created": created, "error": str(exc)}
+
+    return {"complete": True, "created": created, "destination": sprint_view(destination)}
 
 
 def sprint_plan(config, target_iteration_id=None):
@@ -559,6 +673,24 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/sprint-capacity":
                 config = save_config(data)
                 self.send_json(sprint_capacity(config, data.get("iteration_id")))
+            elif path == "/api/duplicate/iterations":
+                config = save_config(data)
+                self.send_json({"iterations": duplicate_iterations(config)})
+            elif path == "/api/duplicate/items":
+                config = save_config(data)
+                self.send_json(duplicate_sprint_items(config, data.get("origin_iteration_id")))
+            elif path == "/api/duplicate/create":
+                config = save_config(data)
+                access = connection_status(config)
+                if access.get("state") != "connected":
+                    raise AppError("Valide a conexão com o Azure Boards antes de criar work items.")
+                result = create_sprint_duplicates(
+                    config,
+                    data.get("origin_iteration_id"),
+                    data.get("destination_iteration_id"),
+                    data.get("work_item_ids"),
+                )
+                self.send_json(result)
             else:
                 self.send_error(404)
         except AppError as exc:

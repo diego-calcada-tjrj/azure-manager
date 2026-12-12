@@ -118,6 +118,43 @@
     .current-task { align-items: flex-start; padding: 9px 3px; }
     .current-task .title { display: block; }
     .current-task .meta { margin-top: 2px; }
+    .duplicate-toolbar { display: grid; grid-template-columns: repeat(2, minmax(190px, 1fr)); gap: 14px; }
+    .duplicate-toolbar label { margin: 0; }
+    .duplicate-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 15px; }
+    .duplicate-selection-count { margin-left: auto; color: var(--muted); font-size: 12px; }
+    .duplicate-list { margin-top: 15px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+    .duplicate-list-head, .duplicate-row { display: grid; grid-template-columns: 36px 82px minmax(180px, 1fr) minmax(95px, .28fr) minmax(140px, .42fr); align-items: center; gap: 8px; }
+    .duplicate-list-head { min-height: 34px; padding: 4px 12px; background: #eaf0f6; color: #4d6378; font-size: 11px; font-weight: 650; }
+    .duplicate-row { min-height: 39px; padding: 4px 12px; border-top: 1px solid #edf1f4; font-size: 12px; }
+    .duplicate-row input { width: 15px; height: 15px; margin: 0; accent-color: var(--blue); }
+    .duplicate-row .duplicate-title { min-width: 0; overflow-wrap: anywhere; }
+    .duplicate-row .duplicate-title.parent { font-weight: 680; }
+    .duplicate-children { margin-left: 28px; border-left: 2px solid #c0d9eb; background: #f7fafc; }
+    .duplicate-children .duplicate-row { grid-template-columns: 36px 82px minmax(180px, 1fr) minmax(95px, .28fr) minmax(140px, .42fr); padding-left: 9px; }
+    .duplicate-empty { padding: 30px 14px; color: var(--muted); text-align: center; }
+    .duplicate-dialog { width: min(900px, calc(100vw - 28px)); max-height: min(84vh, 780px); padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 24px 80px #10283f55; }
+    .duplicate-dialog::backdrop { background: #10283f88; }
+    .duplicate-dialog-head, .duplicate-dialog-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+    .duplicate-dialog-head { border-bottom: 1px solid var(--line); }
+    .duplicate-dialog-head h2 { margin: 0; font-size: 16px; }
+    .duplicate-dialog-body { max-height: calc(84vh - 126px); overflow: auto; padding: 11px 16px; }
+    .duplicate-preview-meta { margin: 0 0 9px; color: var(--muted); font-size: 11px; }
+    .duplicate-preview-list { overflow: hidden; border: 1px solid var(--line); border-radius: 7px; }
+    .duplicate-preview-list .duplicate-row { min-height: 29px; grid-template-columns: 70px minmax(140px, 1fr) minmax(80px, .3fr) minmax(115px, .42fr); padding: 3px 8px; font-size: 11px; }
+    .duplicate-preview-list .duplicate-children { margin-left: 18px; }
+    .duplicate-preview-list .duplicate-children .duplicate-row { grid-template-columns: 70px minmax(140px, 1fr) minmax(80px, .3fr) minmax(115px, .42fr); padding-left: 7px; }
+    .duplicate-preview-list .duplicate-row input, .duplicate-preview-list .duplicate-list-head { display: none; }
+    .duplicate-dialog-foot { justify-content: flex-end; border-top: 1px solid var(--line); }
+    @media (max-width: 700px) {
+      .duplicate-toolbar { grid-template-columns: 1fr; }
+      .duplicate-list-head { display: none; }
+      .duplicate-row, .duplicate-children .duplicate-row { grid-template-columns: 26px 66px minmax(120px, 1fr); }
+      .duplicate-row .duplicate-state, .duplicate-row .duplicate-assignee { display: none; }
+      .duplicate-children { margin-left: 15px; }
+      .duplicate-preview-list .duplicate-row, .duplicate-preview-list .duplicate-children .duplicate-row { grid-template-columns: 60px minmax(100px, 1fr); }
+      .duplicate-preview-list .duplicate-state, .duplicate-preview-list .duplicate-assignee { display: none; }
+      .duplicate-selection-count { margin-left: 0; }
+    }
     .helper { margin: 0 0 15px; color: var(--muted); font-size: 13px; }
     pre { max-height: 180px; overflow: auto; padding: 12px; border: 1px solid #e1e9ef; border-radius: 7px; background: #f6f9fb; font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
     .pbi { margin: 12px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
@@ -305,6 +342,7 @@
       <button type="button" class="nav-item active" data-page="current">Sprint atual</button>
       <button type="button" class="nav-item" data-page="sprints">Sprints do time</button>
       <button type="button" class="nav-item" data-page="planning">Criar novo planejamento</button>
+      <button type="button" class="nav-item" data-page="duplicate">Duplicar Sprint</button>
       <button type="button" class="nav-item" data-page="settings">Configurações</button>
     </nav>
   </aside>
@@ -338,6 +376,19 @@
       </div>
       <div id="suggestions-card" class="card hidden"><h2>Sugestão de Planejamento</h2><p id="plan-info" class="helper"></p><div id="candidates"></div></div>
     </section>
+    <section id="page-duplicate" class="page hidden">
+      <div class="page-heading"><h1>Duplicar Sprint</h1><p>Selecione itens da Sprint de origem para criar cópias na Sprint de destino.</p></div>
+      <div class="card">
+        <div class="duplicate-toolbar">
+          <label for="duplicate-origin">Origem<select id="duplicate-origin" disabled><option value="">Carregando iterações…</option></select></label>
+          <label for="duplicate-destination">Destino<select id="duplicate-destination" disabled><option value="">Carregando iterações…</option></select></label>
+        </div>
+        <div class="duplicate-actions"><button id="duplicate-refresh" class="secondary" type="button">Atualizar itens</button><span id="duplicate-count" class="duplicate-selection-count" aria-live="polite">0 itens selecionados</span><button id="duplicate-preview-button" class="primary" type="button" disabled>Pré-visualizar</button></div>
+        <p id="duplicate-selection-hint" class="helper" style="margin:10px 0 0">Selecionar um PBI inclui todas as Tasks do grupo. Selecionar uma Task seleciona o PBI e suas Tasks.</p>
+        <div id="duplicate-status" class="status" role="status" aria-live="polite" style="display:block;margin-top:8px"></div>
+        <div id="duplicate-list" class="duplicate-list" role="list" aria-label="Work items da Sprint de origem"><div class="duplicate-empty">Selecione uma Sprint de origem para carregar os itens.</div></div>
+      </div>
+    </section>
     <section id="page-settings" class="page hidden">
       <div class="page-heading"><h1>Configurações</h1><p>Conexão com Azure Boards, área e regra de recorrência.</p></div>
       <div class="card"><h2>Conexão e parâmetros</h2>
@@ -361,6 +412,11 @@
     </section>
   </main>
 </div>
+<dialog id="duplicate-preview" class="duplicate-dialog" aria-labelledby="duplicate-preview-title">
+  <div class="duplicate-dialog-head"><h2 id="duplicate-preview-title">Pré-visualização</h2><span id="duplicate-preview-count" class="status"></span></div>
+  <div class="duplicate-dialog-body"><p id="duplicate-preview-meta" class="duplicate-preview-meta"></p><div id="duplicate-preview-list" class="duplicate-preview-list" role="list" aria-label="Itens selecionados para duplicação"></div><p id="duplicate-create-status" class="status" role="status" aria-live="polite"></p></div>
+  <div class="duplicate-dialog-foot"><button id="duplicate-cancel" class="secondary" type="button">Cancelar</button><button id="duplicate-create" class="primary" type="button">Criar WI’s</button></div>
+</dialog>
 <section id="command-dock" class="command-dock" aria-expanded="false" aria-label="Console de comandos em segundo plano">
   <div class="command-head">
     <span class="command-indicator" id="command-indicator" aria-hidden="true"></span><span class="command-title">Console de execução</span>
@@ -422,7 +478,75 @@ $('command-content').addEventListener('click',async event=>{
 });
 let observedApplicationVersion='';
 async function pollApplicationVersion(){try{const response=await fetch('/api/version',{cache:'no-store'});if(response.ok){const version=JSON.stringify(await response.json());if(observedApplicationVersion&&version!==observedApplicationVersion){window.location.reload();return}observedApplicationVersion=version}}catch{}setTimeout(pollApplicationVersion,1500)}
-function showPage(name){document.querySelectorAll('.page').forEach(p=>{const active=p.id==='page-'+name;p.hidden=!active;p.classList.toggle('hidden',!active)});document.querySelectorAll('.nav-item').forEach(b=>{const active=b.dataset.page===name;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(name==='current')loadCurrent();if(name==='sprints'&&!sprintsLoaded)loadSprints()}
+let duplicateIterationsLoaded=false,duplicateItems=[],duplicateSelected=new Set(),duplicateLoading=false,duplicateCreating=false,duplicateCreatedPartially=false;
+function duplicateIterationLabel(item){return `${item.name} · ${formatSprintCompactDate(item.start)}${item.finish?` a ${formatSprintCompactDate(item.finish)}`:''}${item.position==='current'?' · atual':''}`}
+function setDuplicateStatus(message,kind=''){setStatus($('duplicate-status'),message,kind)}
+function updateDuplicateSelection(){
+  $('duplicate-count').textContent=`${duplicateSelected.size} item${duplicateSelected.size===1?'':'s'} selecionado${duplicateSelected.size===1?'':'s'}`;
+  $('duplicate-preview-button').disabled=!duplicateSelected.size||!$('duplicate-origin').value||!$('duplicate-destination').value||$('duplicate-origin').value===$('duplicate-destination').value||duplicateLoading||duplicateCreating;
+  $('duplicate-list').querySelectorAll('input[data-work-item-id]').forEach(input=>{input.checked=duplicateSelected.has(input.dataset.workItemId)});
+}
+function duplicateGroups(){
+  const taskType=config().task_type.toLocaleLowerCase('pt-BR'),parents=duplicateItems.filter(item=>String(item.type).toLocaleLowerCase('pt-BR')!==taskType),tasks=duplicateItems.filter(item=>String(item.type).toLocaleLowerCase('pt-BR')===taskType),byId=new Map(parents.map(item=>[String(item.id),item]));
+  const children=new Map();for(const task of tasks){const key=String(task.parent??'');if(byId.has(key)){if(!children.has(key))children.set(key,[]);children.get(key).push(task)}}
+  return {parents,tasks,byId,children,unmatched:tasks.filter(item=>!byId.has(String(item.parent??'')))};
+}
+function duplicateRow(item,{preview=false,child=false}={}){
+  const id=String(item.id??''),checkbox=preview?'':`<input type="checkbox" data-work-item-id="${esc(id)}" aria-label="Selecionar ${esc(item.type)} #${esc(id)}: ${esc(item.title)}" ${duplicateSelected.has(id)?'checked':''}>`;
+  return `<div class="duplicate-row" role="listitem" data-item-id="${esc(id)}">${checkbox}<span class="id">#${esc(id)}</span><span class="duplicate-title ${child?'':'parent'}">${esc(item.title)}</span><span class="duplicate-state">${esc(item.state||'—')}</span><span class="duplicate-assignee">${esc(item.assigned_to||'—')}</span></div>`;
+}
+function renderDuplicateList(preview=false){
+  const target=preview?$('duplicate-preview-list'):$('duplicate-list');
+  if(!duplicateItems.length){target.innerHTML='<div class="duplicate-empty">Nenhum work item encontrado nesta Sprint e área.</div>';return}
+  const {parents,children,unmatched}=duplicateGroups();
+  target.innerHTML=`${preview?'':`<div class="duplicate-list-head" aria-hidden="true"><span></span><span>Número</span><span>Título</span><span>Status</span><span>Responsável</span></div>`}${parents.map(parent=>{const childItems=children.get(String(parent.id))||[];return `<div class="duplicate-group" role="group" aria-label="${esc(parent.type)} #${esc(parent.id)} ${esc(parent.title)}">${duplicateRow(parent,{preview})}${childItems.length?`<div class="duplicate-children" role="group" aria-label="Tasks de #${esc(parent.id)}">${childItems.map(item=>duplicateRow(item,{preview,child:true})).join('')}</div>`:''}</div>`}).join('')}${unmatched.length?unmatched.map(item=>duplicateRow(item,{preview,child:true})).join(''):''}`;
+}
+async function loadDuplicateItems(){
+  const originId=$('duplicate-origin').value;duplicateItems=[];duplicateSelected.clear();duplicateLoading=true;updateDuplicateSelection();$('duplicate-list').innerHTML='<div class="duplicate-empty"><span class="loading"><span class="spinner" aria-hidden="true"></span>Carregando work items…</span></div>';
+  if(!originId){duplicateLoading=false;renderDuplicateList();updateDuplicateSelection();return}
+  setDuplicateStatus('Consultando os itens da Sprint de origem…');
+  try{const result=await api('/api/duplicate/items',{...config(),origin_iteration_id:originId});duplicateItems=result.items||[];renderDuplicateList();setDuplicateStatus(`${duplicateItems.length} work items carregados.`,'ok')}
+  catch(error){$('duplicate-list').innerHTML=`<div class="duplicate-empty">${esc(error.message)}</div>`;setDuplicateStatus(error.message,'error')}
+  finally{duplicateLoading=false;updateDuplicateSelection()}
+}
+async function loadDuplicateIterations(){
+  if(duplicateIterationsLoaded)return;duplicateIterationsLoaded=true;
+  for(const id of ['duplicate-origin','duplicate-destination'])$(id).disabled=true;
+  setDuplicateStatus('Carregando iterações da equipe…');
+  try{const result=await api('/api/duplicate/iterations',config()),items=result.iterations||[];
+    const options=items.map(item=>`<option value="${esc(item.id)}">${esc(duplicateIterationLabel(item))}</option>`).join('');
+    if(!items.length)throw new Error('Nenhuma iteração disponível para a equipe configurada.');
+    for(const id of ['duplicate-origin','duplicate-destination']){$(id).innerHTML=`<option value="">Selecione uma Sprint</option>${options}`;$(id).disabled=false}
+    const currentIndex=items.findIndex(item=>item.position==='current');$('duplicate-origin').value=items[currentIndex]?.id||items[0].id;
+    $('duplicate-destination').value=(items.slice(currentIndex+1).find(item=>item.position!=='current')||items.find(item=>item.id!==$('duplicate-origin').value))?.id||'';
+    if(!$('duplicate-destination').value){$('duplicate-destination').value='';setDuplicateStatus('A equipe não possui outra Sprint para destino.','error')}else{setDuplicateStatus('Iterações carregadas.');await loadDuplicateItems()}
+  }catch(error){for(const id of ['duplicate-origin','duplicate-destination']){$(id).innerHTML='<option value="">Indisponível</option>';$(id).disabled=true}setDuplicateStatus(error.message,'error')}
+}
+function openDuplicatePreview(){
+  if($('duplicate-preview-button').disabled)return;
+  renderDuplicateList(true);$('duplicate-preview-count').textContent=`${duplicateSelected.size} selecionado${duplicateSelected.size===1?'':'s'}`;
+  const destination=[...$('duplicate-destination').options].find(option=>option.selected);
+  $('duplicate-preview-meta').textContent=`Destino: ${destination?.textContent||''}. Os itens serão criados com estado padrão do Azure Boards.`;
+  $('duplicate-create-status').textContent='';$('duplicate-create').disabled=false;duplicateCreatedPartially=false;$('duplicate-preview').showModal();
+}
+function selectedDuplicateIds(){return [...duplicateSelected]}
+async function createDuplicateItems(){
+  if(duplicateCreating||duplicateCreatedPartially)return;duplicateCreating=true;$('duplicate-create').disabled=true;$('duplicate-cancel').disabled=true;$('duplicate-create-status').textContent='Criando work items no Azure Boards…';
+  try{const result=await api('/api/duplicate/create',{...config(),origin_iteration_id:$('duplicate-origin').value,destination_iteration_id:$('duplicate-destination').value,work_item_ids:selectedDuplicateIds()});
+    if(!result.complete){duplicateCreatedPartially=(result.created||[]).length>0;const created=result.created||[];$('duplicate-create-status').textContent=created.length?`${created.length} item(ns) criado(s) antes da falha. IDs: ${created.map(item=>`#${item.id}`).join(', ')}. ${result.error} Não tente novamente para evitar cópias duplicadas.`:result.error;return}
+    $('duplicate-preview').close();duplicateSelected.clear();updateDuplicateSelection();setDuplicateStatus(`${result.created.length} work item(ns) criado(s) na Sprint ${result.destination.name}.`,'ok');
+  }catch(error){duplicateCreatedPartially=true;$('duplicate-create-status').textContent=`Não foi possível confirmar o resultado da solicitação. Verifique os work items na Sprint de destino antes de tentar novamente. ${error.message}`}
+  finally{duplicateCreating=false;$('duplicate-cancel').disabled=false;if(!duplicateCreatedPartially)$('duplicate-create').disabled=false;updateDuplicateSelection()}
+}
+$('duplicate-origin').addEventListener('change',loadDuplicateItems);
+$('duplicate-destination').addEventListener('change',()=>{if($('duplicate-origin').value===$('duplicate-destination').value)setDuplicateStatus('Origem e destino precisam ser Sprints diferentes.','error');else setDuplicateStatus('');updateDuplicateSelection()});
+$('duplicate-refresh').addEventListener('click',loadDuplicateItems);
+$('duplicate-preview-button').addEventListener('click',openDuplicatePreview);
+$('duplicate-cancel').addEventListener('click',()=>$('duplicate-preview').close());
+$('duplicate-preview').addEventListener('cancel',event=>{if(duplicateCreating)event.preventDefault()});
+$('duplicate-create').addEventListener('click',createDuplicateItems);
+$('duplicate-list').addEventListener('change',event=>{const checkbox=event.target.closest('input[data-work-item-id]');if(!checkbox)return;const item=duplicateItems.find(row=>String(row.id)===checkbox.dataset.workItemId);if(!item)return;const taskType=config().task_type.toLocaleLowerCase('pt-BR'),isTask=String(item.type).toLocaleLowerCase('pt-BR')===taskType;let affected=[item];if(isTask&&item.parent!==null&&item.parent!==undefined){const group=duplicateGroups();const parent=group.byId.get(String(item.parent));if(parent)affected=[parent,...(group.children.get(String(item.parent))||[])];}else if(!isTask){affected=[item,...(duplicateGroups().children.get(String(item.id))||[])];}for(const row of affected){if(checkbox.checked)duplicateSelected.add(String(row.id));else duplicateSelected.delete(String(row.id))}updateDuplicateSelection()});
+function showPage(name){document.querySelectorAll('.page').forEach(p=>{const active=p.id==='page-'+name;p.hidden=!active;p.classList.toggle('hidden',!active)});document.querySelectorAll('.nav-item').forEach(b=>{const active=b.dataset.page===name;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(name==='current')loadCurrent();if(name==='sprints'&&!sprintsLoaded)loadSprints();if(name==='duplicate')loadDuplicateIterations()}
 document.querySelector('nav').addEventListener('click',event=>{const button=event.target.closest('button[data-page]');if(button){event.preventDefault();showPage(button.dataset.page)}});
 function paintConnection(state,detail,userName=''){
   const bar=$('connection-bar'),title=$('connection-title'),button=$('connection-action');

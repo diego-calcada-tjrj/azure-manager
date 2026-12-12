@@ -4,6 +4,7 @@ export const sections = {
   current: 'Sprint atual',
   sprints: 'Sprints do time',
   planning: 'Criar novo planejamento',
+  duplicate: 'Duplicar Sprint',
   settings: 'Configurações',
 } as const;
 

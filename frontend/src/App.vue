@@ -91,6 +91,7 @@ onBeforeUnmount(() => { clearTimeout(connectionTimer); clearTimeout(authTimer); 
           :key="item.id"
           type="button"
           class="nav-item"
+          :data-page="item.id"
           :class="{ active: page === item.id }"
           :aria-current="page === item.id ? 'page' : undefined"
           @click="page = item.id"

@@ -292,3 +292,118 @@
       .command-title { max-width: 114px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .command-toggle { min-width: 72px; }
     }
+
+    /* Visual refinements: a calmer canvas, clearer navigation, and stronger grouping. */
+    :root {
+      --radius: 14px;
+      --surface-soft: #f5f9fc;
+    }
+    body {
+      background:
+        radial-gradient(ellipse at 88% 2%, #dceefa 0, transparent 32rem),
+        var(--canvas);
+    }
+    .sidebar {
+      background:
+        radial-gradient(ellipse at 5% 0, #1b466c 0, transparent 23rem),
+        var(--navy-deep);
+    }
+    .brand { padding-bottom: 31px; }
+    nav button {
+      gap: 11px;
+      min-height: 46px;
+      border-radius: 9px;
+      color: #d3e2ef;
+    }
+    nav button::before {
+      display: grid;
+      width: 22px;
+      height: 22px;
+      flex: none;
+      place-items: center;
+      border: 1px solid #ffffff26;
+      border-radius: 6px;
+      color: #a9cce5;
+      font-size: 13px;
+      line-height: 1;
+    }
+    nav button[data-page="sprints"]::before { content: "◷"; }
+    nav button[data-page="duplicate"]::before { content: "⧉"; }
+    nav button[data-page="settings"]::before { content: "⚙"; }
+    nav button.active {
+      border-color: #ffffff20;
+      background: linear-gradient(100deg, #ffffff1e, #ffffff0b);
+      box-shadow: inset 3px 0 #74c5f5, 0 5px 16px #071b2c35;
+    }
+    nav button.active::before {
+      border-color: #a9d9f5;
+      background: #d3efff1c;
+      color: #d9f1ff;
+    }
+    main { padding-top: 31px; }
+    .page-heading { margin-bottom: 23px; }
+    .page-heading h1 {
+      font-size: clamp(26px, 2.4vw, 34px);
+      letter-spacing: -0.9px;
+    }
+    .page-heading p { max-width: 760px; font-size: 14px; }
+    .card {
+      padding: clamp(19px, 2.3vw, 29px);
+      border-radius: 15px;
+      box-shadow: 0 10px 30px #163a5510, 0 1px 2px #163a5508;
+    }
+    .primary { box-shadow: 0 3px 8px #005b9930; }
+    .connection-bar {
+      min-height: 50px;
+      border-radius: 10px;
+      box-shadow: 0 5px 18px #163a5509;
+    }
+    .duplicate-toolbar select { min-height: 45px; border-radius: 9px; }
+    .duplicate-list {
+      border-radius: 10px;
+      box-shadow: 0 4px 16px #163a5508;
+    }
+    .duplicate-list-head { min-height: 39px; letter-spacing: .025em; }
+    .duplicate-row {
+      min-height: 43px;
+      transition: background-color .14s ease;
+    }
+    .duplicate-group > .duplicate-row { border-left: 3px solid #8bbfdf; }
+    .duplicate-group > .duplicate-row:hover,
+    .duplicate-children .duplicate-row:hover { background: #eef6fb; }
+    .duplicate-context-parent { border-left: 3px solid #56a3d3 !important; }
+    .duplicate-children {
+      margin-left: 32px;
+      border-left-width: 3px;
+    }
+    .duplicate-children .duplicate-row { background: #fbfdfe; }
+    .duplicate-dialog { border-radius: 16px; box-shadow: 0 28px 90px #081d32a8; }
+    .duplicate-dialog-head { padding: 16px 19px; background: var(--surface-soft); }
+    .duplicate-dialog-foot { padding: 13px 19px; background: var(--surface-soft); }
+    .sprint-card-content {
+      border-radius: 12px;
+      box-shadow: 0 6px 18px #163a5509;
+    }
+    .sprint-card.current .sprint-card-content {
+      border-color: #438fc1;
+      background: linear-gradient(160deg, #f5fbff, #eaf5fc);
+      box-shadow: 0 10px 24px #1769aa19;
+    }
+    :root[data-theme="dark"] body {
+      background:
+        radial-gradient(ellipse at 88% 2%, #18334a 0, transparent 32rem),
+        var(--canvas);
+    }
+    :root[data-theme="dark"] .sprint-card.current .sprint-card-content {
+      background: linear-gradient(160deg, #1a374d, #172e41);
+    }
+    :root[data-theme="dark"] .duplicate-group > .duplicate-row:hover,
+    :root[data-theme="dark"] .duplicate-children .duplicate-row:hover { background: #20394e; }
+    :root[data-theme="dark"] .duplicate-children .duplicate-row { background: #152b3d; }
+    @media (max-width: 900px) {
+      .brand { padding-bottom: 13px; }
+      main { padding-top: 22px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .duplicate-row { transition: none; }
+    }

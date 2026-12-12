@@ -9,7 +9,7 @@ Aplicação local para consultar Sprints do Azure Boards e duplicar work items e
 
 A aplicação abre `http://127.0.0.1:8765` no navegador. Python 3.10 ou superior e Azure CLI precisam estar instalados. O programa não instala softwares no computador. A extensão `azure-devops` do Azure CLI é instalada automaticamente pelo próprio CLI na primeira operação que a utiliza.
 
-Durante o desenvolvimento, o servidor reinicia automaticamente quando `app.py` é alterado. Alterações em `index.html` são detectadas pelo navegador aberto, que recarrega a página em seguida.
+Durante o desenvolvimento, o servidor reinicia automaticamente quando `app.py` ou os módulos em `azure_planner/` mudam. Alterações em `index.html` são detectadas pelo navegador aberto, que recarrega a página em seguida.
 
 ## Testes de interface
 

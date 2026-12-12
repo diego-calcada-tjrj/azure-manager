@@ -74,7 +74,6 @@
     input:not([type="checkbox"]):focus { border-color: var(--blue); outline: 3px solid #0078c829; }
     select { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid #c5d3df; border-radius: 7px; background: #fff; color: var(--ink); font: inherit; }
     select:focus-visible { border-color: var(--blue); outline: 3px solid #0078c829; outline-offset: 1px; }
-    #plan-summary select { margin-top: 5px; font-size: 13px; font-weight: 600; }
     .toolbar, .heading-actions { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; margin-top: 17px; }
     .primary { background: var(--action); color: #fff; box-shadow: 0 1px 2px #0c426433; }
     .primary:hover { background: var(--action-strong); }
@@ -97,27 +96,7 @@
     .connection-bar[data-state="login_required"], .connection-bar[data-state="login_blocked"], .connection-bar[data-state="permission_denied"], .connection-bar[data-state="cli_missing"], .connection-bar[data-state="auth_failed"] { border-color: #edc9cc; background: #fffdfd; }
     .connection-bar button { padding: 5px 8px; white-space: nowrap; font-size: 12px; }
     @keyframes pulse { 50% { opacity: .45; } }
-    .summary { display: grid; grid-template-columns: 1.3fr 1fr .7fr; gap: 1px; overflow: hidden; margin-bottom: 16px; border: 1px solid #d8e5ef; border-radius: 9px; background: #d8e5ef; }
-    .summary > div { min-width: 0; padding: 14px 16px; background: #f6fafd; }
-    .summary strong { display: block; color: var(--navy); font-size: 14px; font-weight: 700; }
-    .summary small { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-    #plan-summary > div:nth-child(2) small + small { margin-top: 4px; }
-    .notice { padding: 11px 13px; border-left: 3px solid #d19218; border-radius: 3px 7px 7px 3px; background: #fff8e9; color: #644b16; font-size: 13px; }
-    .current-filter { display: flex; align-items: flex-start; gap: 9px; margin: 0 3px; color: #334d65; font-size: 13px; font-weight: 600; }
-    .current-filter input, .sensitive-pref input { width: 16px; height: 16px; flex: none; margin: 3px 0 0; accent-color: var(--blue); }
-    .current-filter input:disabled { cursor: not-allowed; }
-    .current-filter small, .sensitive-pref small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
     .id { color: var(--muted); font-variant-numeric: tabular-nums; }
-    .current-items { display: grid; gap: 11px; margin-top: 14px; }
-    .current-pbi { margin: 0; background: var(--surface); }
-    .current-pbi-head { align-items: center; padding: 12px 14px; }
-    .current-item-id { flex: none; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-    .current-pbi-copy { min-width: 0; }
-    .current-context { display: inline-block; margin-top: 5px; color: var(--muted); font-size: 11px; }
-    .current-tasks { margin: 0 12px 10px 30px; padding: 2px 12px 3px; border-left: 2px solid #b9d9ed; background: #f7fafc; }
-    .current-task { align-items: flex-start; padding: 9px 3px; }
-    .current-task .title { display: block; }
-    .current-task .meta { margin-top: 2px; }
     .duplicate-toolbar { display: grid; grid-template-columns: repeat(2, minmax(190px, 1fr)); gap: 14px; }
     .duplicate-toolbar label { margin: 0; }
     .duplicate-toolbar label { color: var(--navy); font-size: 14px; font-weight: 720; }
@@ -127,7 +106,6 @@
     .duplicate-filter input { width: 16px; height: 16px; margin: 0; accent-color: var(--blue); }
     .duplicate-select-all { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--ink); font-size: 12px; font-weight: 650; }
     .duplicate-select-all input { width: 16px; height: 16px; margin: 0; accent-color: var(--blue); }
-    .duplicate-current-badge { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 5px; background: var(--blue-pale); color: var(--blue-strong); font-size: 10px; font-weight: 800; text-transform: uppercase; }
     .duplicate-context-parent { background: #f2f8fc; }
     .duplicate-context-notice { margin: 12px 0 0; padding: 8px 11px; border-left: 3px solid #72b8e3; border-radius: 4px 7px 7px 4px; background: #e8f4fc; color: #275775; font-size: 12px; }
     .duplicate-list { margin-top: 15px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
@@ -165,15 +143,6 @@
     }
     .helper { margin: 0 0 15px; color: var(--muted); font-size: 13px; }
     pre { max-height: 180px; overflow: auto; padding: 12px; border: 1px solid #e1e9ef; border-radius: 7px; background: #f6f9fb; font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
-    .pbi { margin: 12px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-    .pbi-head { display: flex; align-items: flex-start; gap: 10px; padding: 14px 15px; background: #f7fafc; }
-    .title { font-weight: 660; }
-    .meta { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
-    .tasks { padding: 2px 16px 9px 42px; }
-    .task { display: flex; gap: 9px; padding: 9px 0; border-bottom: 1px solid #edf1f4; }
-    .task:last-child { border-bottom: 0; }
-    .task .title { font-weight: 500; }
-    .empty { padding: 34px 16px; color: var(--muted); text-align: center; }
     .hidden { display: none !important; }
     .sensitive-pref { display: flex; align-items: flex-start; gap: 9px; margin-top: 18px; color: #334d65; font-size: 13px; }
     .sensitive-pref small { margin-top: 2px; font-size: 12px; }
@@ -253,9 +222,7 @@
     :root[data-theme="dark"] .card,
     :root[data-theme="dark"] .connection-bar,
     :root[data-theme="dark"] .sprint-card-content,
-    :root[data-theme="dark"] .pbi { background: var(--surface); box-shadow: 0 3px 14px #0000001c; }
     :root[data-theme="dark"] label,
-    :root[data-theme="dark"] .current-filter,
     :root[data-theme="dark"] .sensitive-pref,
     :root[data-theme="dark"] .theme-pref { color: #c6d7e5; }
     :root[data-theme="dark"] input:not([type="checkbox"]) { border-color: #40586d; background: #102132; color: var(--ink); }
@@ -270,16 +237,9 @@
     :root[data-theme="dark"] .connection-bar[data-state="permission_denied"],
     :root[data-theme="dark"] .connection-bar[data-state="cli_missing"],
     :root[data-theme="dark"] .connection-bar[data-state="auth_failed"] { border-color: #623b45; background: #2b202a; }
-    :root[data-theme="dark"] .summary { border-color: #2c4357; background: #2c4357; }
-    :root[data-theme="dark"] .summary > div { background: #182c3e; }
-    :root[data-theme="dark"] .notice { border-left-color: #d49b37; background: #342d20; color: #f2d89e; }
     :root[data-theme="dark"] .duplicate-context-notice { border-left-color: #4d9bcc; background: #18364b; color: #b5dcf4; }
-    :root[data-theme="dark"] .current-tasks { border-left-color: #3b6c8b; background: #102132; }
     :root[data-theme="dark"] .duplicate-context-parent { background: #182c3e; }
     :root[data-theme="dark"] pre { border-color: #30475b; background: #102132; color: #dbe6ef; }
-    :root[data-theme="dark"] .pbi { border-color: #2b4155; }
-    :root[data-theme="dark"] .pbi-head { background: #192c3d; }
-    :root[data-theme="dark"] .task { border-bottom-color: #293e51; }
     :root[data-theme="dark"] .timeline-scroll { scrollbar-color: #526d84 #172a3b; }
     :root[data-theme="dark"] .sprint-timeline::before { background: #40566a; }
     :root[data-theme="dark"] .sprint-card::before { border-color: var(--canvas); }
@@ -315,8 +275,6 @@
     @media (max-width: 620px) {
       .grid { grid-template-columns: 1fr 1fr; gap: 14px 11px; }
       .wide { grid-column: span 2; }
-      .summary { grid-template-columns: 1fr; }
-      .summary > div { padding: 10px 13px; }
       main { padding: 18px 13px 45px; }
       .card { padding: 16px; }
       .page-heading { margin-bottom: 15px; }
@@ -324,7 +282,6 @@
       .connection-bar { gap: 7px; min-height: 42px; margin-bottom: 14px; padding: 6px 8px; }
       .connection-copy small { font-size: 10px; }
       .connection-bar button { padding: 5px 7px; font-size: 11px; }
-      .current-tasks { margin-left: 16px; padding-right: 8px; padding-left: 9px; }
       .sprint-card { flex-basis: 220px; }
       .sprint-timeline::before { right: 110px; left: 110px; }
       .timeline-scroll { margin: 0 -5px; }
@@ -339,7 +296,6 @@
       .brand { padding-bottom: 8px; }
       nav button { padding: 7px 9px; font-size: 11px; }
       .heading-actions { align-items: flex-start; }
-      .current-filter { flex: 1 1 100%; }
       .command-title { max-width: 114px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .command-toggle { min-width: 72px; }
     }
@@ -349,9 +305,7 @@
 <div class="layout">
   <aside class="sidebar"><div class="brand">Azure Sprint Planner<small>Azure DevOps Boards</small></div>
     <nav aria-label="Menu principal">
-      <button type="button" class="nav-item active" data-page="current">Sprint atual</button>
-      <button type="button" class="nav-item" data-page="sprints">Sprints do time</button>
-      <button type="button" class="nav-item" data-page="planning">Criar novo planejamento</button>
+      <button type="button" class="nav-item active" data-page="sprints" aria-current="page">Sprints do time</button>
       <button type="button" class="nav-item" data-page="duplicate">Duplicar Sprint</button>
       <button type="button" class="nav-item" data-page="settings">Configurações</button>
     </nav>
@@ -362,14 +316,7 @@
       <span class="connection-copy"><strong id="connection-title">Verificando acesso…</strong><small id="connection-detail">Validando sua sessão do Azure CLI e o acesso à equipe.</small></span>
       <button id="connection-action" type="button" class="quiet">Aguarde</button>
     </div>
-    <section id="page-current" class="page">
-      <div class="page-heading"><h1>Sprint atual</h1><p>Itens atribuídos à Sprint corrente da equipe e à área configurada.</p></div>
-      <div class="card"><div id="current-summary" class="summary hidden"></div>
-        <div class="heading-actions"><button id="load-current" class="primary">Atualizar itens</button><label class="current-filter"><input id="filter-my-items" type="checkbox" disabled><span>Exibir apenas itens atribuídos a mim<small id="current-filter-hint">Usa a conta autenticada no Azure CLI.</small></span></label><span id="current-status" class="status"></span></div>
-        <div id="current-items" class="current-items" role="list" aria-label="Itens da Sprint atual"></div>
-      </div>
-    </section>
-    <section id="page-sprints" class="page hidden">
+    <section id="page-sprints" class="page">
       <div class="page-heading"><h1>Sprints do time</h1><p>Consulte o calendário de iterações da equipe no Azure Boards.</p></div>
       <div class="card">
         <div class="heading-actions" style="margin:0 0 14px"><button id="refresh-sprints" class="secondary" type="button">Atualizar iterações</button><span id="sprints-status" class="status" role="status" aria-live="polite"></span><span id="sprints-count" class="status sprint-count"></span></div>
@@ -378,13 +325,6 @@
         <p class="timeline-helper">As Sprints estão em ordem cronológica. Role para a esquerda para carregar anteriores; use o botão para carregar todas as próximas.</p>
         <div class="load-more"><button id="load-newer-sprints" class="secondary" type="button" disabled>Carregar todas as próximas</button></div>
       </div>
-    </section>
-    <section id="page-planning" class="page hidden">
-      <div class="page-heading"><h1>Criar novo planejamento</h1><p>Prévia dos itens recorrentes que podem compor a Sprint sugerida.</p></div>
-      <div class="card"><p class="helper">Prévia somente para leitura. Esta tela não cria nem altera itens no Azure Boards.</p><div id="plan-summary" class="summary hidden"></div><div id="plan-rule" class="notice hidden"></div>
-        <div class="heading-actions"><button id="load-plan" class="primary">Carregar sugestões</button><span id="plan-status" class="status"></span></div>
-      </div>
-      <div id="suggestions-card" class="card hidden"><h2>Sugestão de Planejamento</h2><p id="plan-info" class="helper"></p><div id="candidates"></div></div>
     </section>
     <section id="page-duplicate" class="page hidden">
       <div class="page-heading"><h1>Duplicar Sprint</h1><p>Selecione itens da Sprint de origem para criar cópias na Sprint de destino.</p></div>
@@ -403,7 +343,7 @@
       </div>
     </section>
     <section id="page-settings" class="page hidden">
-      <div class="page-heading"><h1>Configurações</h1><p>Conexão com Azure Boards, área e regra de recorrência.</p></div>
+      <div class="page-heading"><h1>Configurações</h1><p>Conexão com Azure Boards e área.</p></div>
       <div class="card"><h2>Conexão e parâmetros</h2>
         <div class="grid">
           <div class="wide"><label for="organization">Organização (URL)</label><input id="organization" placeholder="https://dev.azure.com/sua-organizacao"></div>
@@ -412,16 +352,12 @@
           <div><label for="area">Area Path</label><input id="area"></div>
           <div><label for="pbi_type">Tipo de PBI</label><input id="pbi_type" placeholder="Product Backlog Item"></div>
           <div><label for="task_type">Tipo de Task</label><input id="task_type" placeholder="Task"></div>
-          <div><label for="history_sprints">Sprints no histórico</label><input id="history_sprints" type="number" min="1" max="12"></div>
-          <div><label for="recurrence_threshold">Ocorrências mínimas</label><input id="recurrence_threshold" type="number" min="1" max="12"></div>
-          <div><label for="early_sprint_days">Limite para usar a Sprint corrente (dias)</label><input id="early_sprint_days" type="number" min="0" max="30"></div>
         </div>
         <label class="theme-pref sensitive-pref"><input id="dark-theme" type="checkbox"><span>Usar tema escuro<small>Aplica a aparência escura neste navegador.</small></span></label>
         <label class="sensitive-pref"><input id="show-sensitive-commands" type="checkbox"><span>Exibir informações sensíveis no console<small>Mostra organização, projeto, consultas WIQL e retornos das APIs.</small></span></label>
         <div class="toolbar"><button id="save-settings" class="primary">Salvar configurações</button><button id="login" class="secondary">Entrar com Microsoft</button><span id="settings-status" class="status"></span></div>
         <div id="auth-box" class="hidden"><p class="status">Conclua a autenticação ou o MFA na página aberta pelo Azure CLI. Se for solicitado um código de dispositivo, a instrução aparece abaixo:</p><pre id="auth-output"></pre></div>
       </div>
-      <div class="card"><p class="helper" style="margin:0">A aplicação apenas consulta o Azure Boards. O planejamento nesta versão não cria nem altera itens.</p></div>
     </section>
   </main>
 </div>
@@ -442,20 +378,19 @@
   <div id="command-body" class="command-body" hidden><div id="command-content" class="command-empty">Aguardando comandos…</div></div>
 </section>
 <script>
-const $=id=>document.getElementById(id);const fields=['organization','project','team','area','pbi_type','task_type','history_sprints','recurrence_threshold','early_sprint_days'];let currentItemsData=[],loginPending=false,loginStartedInThisPage=false,authResultHandled=false,connectionRequest=0,connectionTimer=null,sprintsLoaded=false,sprintOlder=3,sprintNewer=3,sprintsLoading=false,hasOlderSprints=true,hasNewerSprints=true,olderLoadGestureActive=false,olderGestureTimer=null,lastTimelineScrollLeft=0,planLoading=false,currentPlanTargetId='';
+const $=id=>document.getElementById(id);const fields=['organization','project','team','area','pbi_type','task_type'];let loginPending=false,loginStartedInThisPage=false,authResultHandled=false,connectionRequest=0,connectionTimer=null,sprintsLoaded=false,sprintOlder=3,sprintNewer=3,sprintsLoading=false,hasOlderSprints=true,hasNewerSprints=true,olderLoadGestureActive=false,olderGestureTimer=null,lastTimelineScrollLeft=0;
 $('dark-theme').checked=document.documentElement.dataset.theme==='dark';
 $('dark-theme').addEventListener('change',event=>{
   const theme=event.target.checked?'dark':'light';
   document.documentElement.dataset.theme=theme;
   try{localStorage.setItem('app-theme',theme)}catch{}
 });
-function config(){const c={};for(const f of fields)c[f]=$(f).value;for(const f of ['history_sprints','recurrence_threshold','early_sprint_days'])c[f]=Number(c[f]);return c}
+function config(){const c={};for(const f of fields)c[f]=$(f).value;return c}
 function setConfig(c){for(const f of fields)if(c[f]!==undefined)$(f).value=c[f]}
 async function api(path,data){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Falha na operação');return j}
 function setStatus(el,msg,kind=''){el.textContent=msg;el.className='status '+kind}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function formatSprintDate(value){if(!value)return 'Sem data final';const date=new Date(`${value.slice(0,10)}T00:00:00Z`);return new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(date)}
-function formatSprintCompactDate(value){if(!value)return '';const date=new Date(`${value.slice(0,10)}T00:00:00Z`);const parts=Object.fromEntries(new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).formatToParts(date).map(part=>[part.type,part.value]));return `${parts.day}/${parts.month.replace(/\./g,'').toLocaleLowerCase('pt-BR')}/${parts.year}`}
 function renderCommands(commands){
   const running=commands.some(c=>c.status==='running'),count=$('command-count');
   count.textContent=`${commands.length} comando${commands.length===1?'':'s'}${running?' · em execução':''}`;
@@ -512,7 +447,7 @@ function duplicateGroups(items=duplicateItems){
 }
 function duplicateRow(item,{preview=false,child=false,contextParent=false}={}){
   const id=String(item.id??''),checkbox=preview?'':`<input type="checkbox" data-work-item-id="${esc(id)}" aria-label="Selecionar ${esc(item.type)} #${esc(id)}: ${esc(item.title)}" ${duplicateSelected.has(id)?'checked':''}>`;
-  return `<div class="duplicate-row${contextParent?' duplicate-context-parent':''}" role="listitem" data-item-id="${esc(id)}">${checkbox}<span class="id">#${esc(id)}</span><span class="duplicate-title ${child?'':'parent'}">${esc(item.title)}${item.position==='current'&&!preview?'<span class="duplicate-current-badge">Atual</span>':''}</span><span class="duplicate-state">${esc(item.state||'—')}</span><span class="duplicate-assignee">${esc(item.assigned_to||'—')}</span></div>`;
+  return `<div class="duplicate-row${contextParent?' duplicate-context-parent':''}" role="listitem" data-item-id="${esc(id)}">${checkbox}<span class="id">#${esc(id)}</span><span class="duplicate-title ${child?'':'parent'}">${esc(item.title)}</span><span class="duplicate-state">${esc(item.state||'—')}</span><span class="duplicate-assignee">${esc(item.assigned_to||'—')}</span></div>`;
 }
 function renderDuplicateList(preview=false){
   const target=preview?$('duplicate-preview-list'):$('duplicate-list');
@@ -582,7 +517,7 @@ $('duplicate-cancel').addEventListener('click',()=>$('duplicate-preview').close(
 $('duplicate-preview').addEventListener('cancel',event=>{if(duplicateCreating)event.preventDefault()});
 $('duplicate-create').addEventListener('click',createDuplicateItems);
 $('duplicate-list').addEventListener('change',event=>{const checkbox=event.target.closest('input[data-work-item-id]');if(!checkbox)return;const item=duplicateItems.find(row=>String(row.id)===checkbox.dataset.workItemId);if(!item)return;setDuplicateItemSelection(item,checkbox.checked);renderDuplicateList();updateDuplicateSelection()});
-function showPage(name){document.querySelectorAll('.page').forEach(p=>{const active=p.id==='page-'+name;p.hidden=!active;p.classList.toggle('hidden',!active)});document.querySelectorAll('.nav-item').forEach(b=>{const active=b.dataset.page===name;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(name==='current')loadCurrent();if(name==='sprints'&&!sprintsLoaded)loadSprints();if(name==='duplicate')loadDuplicateIterations()}
+function showPage(name){document.querySelectorAll('.page').forEach(p=>{const active=p.id==='page-'+name;p.hidden=!active;p.classList.toggle('hidden',!active)});document.querySelectorAll('.nav-item').forEach(b=>{const active=b.dataset.page===name;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(name==='sprints'&&!sprintsLoaded)loadSprints();if(name==='duplicate')loadDuplicateIterations()}
 document.querySelector('nav').addEventListener('click',event=>{const button=event.target.closest('button[data-page]');if(button){event.preventDefault();showPage(button.dataset.page)}});
 function paintConnection(state,detail,userName=''){
   const bar=$('connection-bar'),title=$('connection-title'),button=$('connection-action');
@@ -608,8 +543,7 @@ async function init(){
   try{const r=await fetch('/api/status');const j=await r.json();setConfig(j.config);pollAuth();
     if(!j.az_available)paintConnection('cli_missing','Instale o Azure CLI neste ambiente para acessar o Azure Boards.');
     else if(!j.config.organization||!j.config.project||!j.config.team)paintConnection('configure','Informe organização, projeto e equipe em Configurações.');
-    else checkConnection(j.config);
-    if(j.az_available&&j.config.organization&&j.config.project&&j.config.team)loadCurrent();
+    else{checkConnection(j.config);loadSprints()}
   }catch(e){paintConnection('error',e.message)}
 }
 async function pollAuth(){
@@ -624,10 +558,9 @@ async function pollAuth(){
   }catch{}setTimeout(pollAuth,1600)
 }
 $('connection-action').onclick=()=>{const action=$('connection-action').dataset.action;if(action==='login')startLogin();else if(action==='settings')showPage('settings');else checkConnection()};
-$('save-settings').onclick=async()=>{try{const j=await api('/api/config',config());setConfig(j.config);$('current-items').dataset.loaded='';setStatus($('settings-status'),'Configurações salvas.','ok');checkConnection(j.config)}catch(e){setStatus($('settings-status'),e.message,'error')}};
+$('save-settings').onclick=async()=>{try{const j=await api('/api/config',config());setConfig(j.config);setStatus($('settings-status'),'Configurações salvas.','ok');checkConnection(j.config)}catch(e){setStatus($('settings-status'),e.message,'error')}};
 $('login').onclick=()=>startLogin();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkConnection()});
-async function loadCurrent(){if(!$('current-items').dataset.loaded){setStatus($('current-status'),'Consultando Sprint atual...');try{const j=await api('/api/current',config());const s=j.sprint;currentItemsData=j.items;$('filter-my-items').disabled=!j.can_filter_my_items;$('current-filter-hint').textContent=j.can_filter_my_items?'O filtro usa a identidade autenticada no Azure Boards.':'O filtro por responsável está indisponível.';if(!j.can_filter_my_items)$('filter-my-items').checked=false;$('current-summary').classList.remove('hidden');$('current-summary').innerHTML=`<div><strong>${esc(s.name)}</strong><small>${esc(s.start)}${s.finish?' até '+esc(s.finish):''}</small></div><div><strong>Área</strong><small>${esc(j.area)}</small></div><div><strong>Itens</strong><small id="current-item-count"></small></div>`;renderCurrentItems(currentItemsData);$('current-items').dataset.loaded='1';setStatus($('current-status'),'Consulta concluída.','ok')}catch(e){setStatus($('current-status'),e.message,'error');checkConnection(config())}}}
 async function loadSprints(older=sprintOlder,newer=sprintNewer){
   if(sprintsLoading)return;
   const timeline=$('sprints-table'),oldCount=timeline.querySelectorAll('.sprint-card').length,oldScrollLeft=timeline.scrollLeft,previousOlder=sprintOlder,initialLoad=!sprintsLoaded,loadingOlder=sprintsLoaded&&older>previousOlder;
@@ -672,102 +605,6 @@ $('refresh-sprints').onclick=()=>loadSprints();
 $('load-newer-sprints').onclick=()=>loadSprints(sprintOlder,-1);
 document.querySelector('#sprints-timeline').addEventListener('click',event=>{const button=event.target.closest('.capacity-toggle');if(!button)return;const expanded=button.getAttribute('aria-expanded')!=='true';button.setAttribute('aria-expanded',String(expanded));button.textContent=expanded?'Ocultar capacidade e dias de folga':'Ver capacidade e dias de folga';const panel=$(button.getAttribute('aria-controls'));panel.hidden=!expanded;panel.classList.toggle('hidden',!expanded);if(expanded&&!button.dataset.loaded)loadSprintCapacity(button.dataset.iterationId)});
 async function loadSprintCapacity(iterationId){const button=[...document.querySelectorAll('.capacity-toggle')].find(item=>item.dataset.iterationId===iterationId);const panel=button&&$(button.getAttribute('aria-controls'));if(!button||!panel||button.dataset.loading)return;button.dataset.loading='true';panel.innerHTML='<div class="capacity-loading" role="status"><span class="spinner" aria-hidden="true"></span>Consultando Azure Boards…</div>';try{const data=await api('/api/sprint-capacity',{...config(),iteration_id:iterationId});const ranges=(data.team_days_off||[]).map(item=>{const start=formatSprintDate(item.start),end=formatSprintDate(item.end);return start===end?start:`${start} até ${end}`});const capacity=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(data.total_capacity_per_day||0);panel.innerHTML=`<div class="capacity-grid"><div class="capacity-stat"><strong>${esc(capacity)}</strong><small>unidades de capacidade por dia</small></div><div class="capacity-stat"><strong>${esc(data.members_with_capacity)}</strong><small>pessoas com capacidade</small></div><div class="capacity-stat"><strong>${esc(data.total_individual_days_off)}</strong><small>dias de folga individuais no total</small></div></div><div class="team-days-off"><strong>Dias de folga do time</strong>${ranges.length?`<ul>${ranges.map(range=>`<li>${esc(range)}</li>`).join('')}</ul>`:'<p>Nenhum dia de folga cadastrado para esta Sprint.</p>'}</div>`;button.dataset.loaded='true'}catch(error){panel.innerHTML=`<p class="capacity-error" role="alert">${esc(error.message)}</p>`}finally{delete button.dataset.loading}}
-function renderCurrentItems(items){
-  const mineOnly=$('filter-my-items').checked;
-  const visible=mineOnly?items.filter(item=>item.assigned_to_me):items;
-  const taskType=($('task_type').value||'Task').trim().toLocaleLowerCase('pt-BR');
-  const pbiType=$('pbi_type').value||'PBI';
-  const itemById=new Map(items.filter(item=>item.id!==null&&item.id!==undefined).map(item=>[String(item.id),item]));
-  const groups=new Map();
-  $('current-item-count').textContent=mineOnly?`${visible.length} de ${items.length} work item(s) atribuídos a você`:`${items.length} work item(s)`;
-  if(!visible.length){$('current-items').innerHTML=`<div class="empty">${mineOnly?'Nenhum item atribuído a você nesta Sprint.':'Nenhum item encontrado para esta Sprint e área.'}</div>`;return}
-
-  for(const item of visible){
-    if((item.type||'').trim().toLocaleLowerCase('pt-BR')===taskType)continue;
-    const key=item.id===null||item.id===undefined?`item:${item.title}`:`parent:${item.id}`;
-    groups.set(key,{parent:item,parentVisible:true,tasks:[]});
-  }
-  for(const task of visible){
-    if((task.type||'').trim().toLocaleLowerCase('pt-BR')!==taskType)continue;
-    const parentId=task.parent===null||task.parent===undefined?'':String(task.parent);
-    const key=parentId?`parent:${parentId}`:`orphan:${task.id??task.title}`;
-    let group=groups.get(key);
-    if(!group){
-      const parent=parentId?itemById.get(parentId):null;
-      group={
-        parent:parent||{
-          id:parentId,
-          title:parentId?`${pbiType} #${parentId}`:`${pbiType} pai não identificado`,
-          type:pbiType,
-          state:'',
-          assigned_to:'',
-        },
-        parentVisible:false,
-        tasks:[],
-      };
-      groups.set(key,group);
-    }
-    group.tasks.push(task);
-  }
-
-  $('current-items').innerHTML=[...groups.values()].map(group=>{
-    const parent=group.parent;
-    const parentId=parent.id===null||parent.id===undefined?'':String(parent.id);
-    const parentMeta=group.parentVisible?[parent.type,parent.state,parent.assigned_to].filter(Boolean).map(esc).join(' · '):'';
-    const contextLabel=group.parentVisible?'':parentId&&itemById.has(parentId)?'PBI pai mantido como contexto':'PBI pai fora da Sprint consultada';
-    const parentWorkItem=parent.id!==null&&parent.id!==undefined
-      ?`<span class="current-item-id">#${esc(parent.id)}</span>`
-      :'';
-    const parentAttributes=group.parentVisible
-      ?` data-work-item-id="${esc(parent.id)}" data-assigned-to-me="${parent.assigned_to_me}"`
-      :'';
-    const tasks=group.tasks.map(task=>{
-      const taskMeta=[task.state,task.assigned_to].filter(Boolean).map(esc).join(' · ');
-      return `<div class="task current-task current-work-item" role="listitem" data-work-item-id="${esc(task.id)}" data-parent-id="${esc(parentId)}" data-assigned-to-me="${task.assigned_to_me}" data-work-item-type="${esc(task.type)}"><span class="current-item-id">#${esc(task.id)}</span><span><span class="title">${esc(task.title)}</span>${taskMeta?`<small class="meta">${taskMeta}</small>`:''}</span></div>`;
-    }).join('');
-    return `<article class="pbi current-pbi" role="listitem" data-parent-id="${esc(parentId)}" data-parent-context="${group.parentVisible?'false':'true'}">`+
-      `<div class="pbi-head current-pbi-head"${parentAttributes}>${parentWorkItem}<div class="current-pbi-copy"><span class="title">${esc(parent.title)}</span>${parentMeta?`<small class="meta">${parentMeta}</small>`:''}${contextLabel?`<small class="current-context">${contextLabel}</small>`:''}</div></div>`+
-      `${tasks?`<div class="tasks current-tasks" role="list" aria-label="Tasks de ${esc(parent.title)}">${tasks}</div>`:''}</article>`;
-  }).join('');
-}
-$('filter-my-items').addEventListener('change',()=>renderCurrentItems(currentItemsData));
-$('load-current').onclick=()=>{$('current-items').dataset.loaded='';loadCurrent()};
-$('load-plan').onclick=()=>loadPlan();
-$('plan-summary').addEventListener('change',event=>{if(event.target.id==='selected-sprint')loadPlan(event.target.value)});
-async function loadPlan(targetIterationId=''){
-  if(planLoading)return;
-  planLoading=true;$('load-plan').disabled=true;$('candidates').setAttribute('aria-busy','true');
-  const selector=$('selected-sprint');if(selector)selector.disabled=true;
-  setStatus($('plan-status'),targetIterationId?'Atualizando sugestões para a Sprint selecionada…':'Consultando histórico e Sprints...');
-  if(!currentPlanTargetId)$('suggestions-card').classList.add('hidden');
-  try{
-    const request=config();if(targetIterationId)request.target_iteration_id=targetIterationId;
-    const j=await api('/api/plan',request);setConfig(j.config);renderPlan(j);currentPlanTargetId=String(j.plan.target.id||'');
-    setStatus($('plan-status'),'Prévia carregada. Nenhum item foi alterado.','ok');
-  }catch(error){
-    if(currentPlanTargetId&&$('selected-sprint'))$('selected-sprint').value=currentPlanTargetId;
-    setStatus($('plan-status'),error.message,'error');checkConnection(config());
-  }finally{
-    planLoading=false;$('load-plan').disabled=false;$('candidates').setAttribute('aria-busy','false');
-    if($('selected-sprint'))$('selected-sprint').disabled=false;
-  }
-}
-function renderPlan(j){
-  const t=j.plan.target, hist=j.plan.history;
-  $('plan-summary').classList.remove('hidden');
-  $('plan-rule').classList.remove('hidden');
-  $('suggestions-card').classList.remove('hidden');
-  const sprintOptions=j.plan.choices.map(s=>`<option value="${esc(s.id)}" ${String(s.id)===String(t.id)?'selected':''} ${s.selectable?'':'disabled'}>${esc(s.name)} · ${esc(formatSprintCompactDate(s.start))}</option>`).join('');
-  $('plan-summary').innerHTML=`<div><strong>Área</strong><small>${esc($('area').value)}</small></div><div><strong>Sprint Selecionada</strong><select id="selected-sprint" aria-label="Sprint Selecionada">${sprintOptions}</select><small>${esc(formatSprintCompactDate(t.start))}${t.finish?' até '+esc(formatSprintCompactDate(t.finish)):''}</small></div><div><strong>Histórico considerado</strong><small>${hist.map(x=>esc(x.name)).join(' · ')}</small></div>`;
-  $('plan-rule').textContent=j.plan.rule;
-  $('plan-info').textContent=`${j.candidates.length} PBI(s) sugerido(s); ${j.items_scanned} work item(s) históricos atribuídos a você lidos. Recorrência: pelo menos ${$('recurrence_threshold').value} de ${$('history_sprints').value} Sprint(s).`;
-  const cards=j.candidates.map(p=>{
-    const tasks=p.children.map(t=>`<div class="task"><span><span class="title">${esc(t.title)}</span><span class="meta">presente em ${t.occurrences} de ${t.history_count} Sprints</span></span></div>`).join('');
-    return `<article class="pbi"><div class="pbi-head"><div><span class="title">${esc(p.title)}</span><span class="meta">${esc(p.type)} · presente em ${p.occurrences} de ${p.history_count} Sprints · ${p.children.length} Task(s) recorrente(s)</span><span class="meta assigned-to">Último PBI: ${esc(p.last_pbi_sprint)} · Assigned To: ${esc(p.last_assigned_to)}</span></div></div>${tasks?`<div class="tasks">${tasks}</div>`:''}</article>`;
-  }).join('');
-  $('candidates').dataset.targetIterationId=String(t.id||'');
-  $('candidates').innerHTML=cards||'<div class="empty">Nenhum item atingiu o limite configurado de recorrência.</div>';
-}
 pollCommands();
 pollApplicationVersion();
 init();

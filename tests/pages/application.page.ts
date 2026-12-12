@@ -1,9 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 export const sections = {
-  current: 'Sprint atual',
   sprints: 'Sprints do time',
-  planning: 'Criar novo planejamento',
   duplicate: 'Duplicar Sprint',
   settings: 'Configurações',
 } as const;

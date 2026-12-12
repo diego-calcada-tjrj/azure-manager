@@ -1,6 +1,6 @@
 # Azure Sprint Planner
 
-Aplicação local para consultar o Azure Boards e sugerir PBI's e Tasks recorrentes para uma Sprint.
+Aplicação local para consultar Sprints do Azure Boards e duplicar work items entre iterações.
 
 ## Iniciar
 
@@ -60,20 +60,15 @@ O relatório HTML abre automaticamente fora do CI. No pipeline, HTML e diagnóst
 1. Em **Configurações**, informe a URL da organização, o projeto e o nome da equipe do Azure Boards.
 2. Confirme o caminho `eproc\eproc\DIDEP` e o tipo de item de backlog do processo do projeto (`Product Backlog Item` ou `User Story`, por exemplo); salve as configurações.
 3. A faixa de conexão, visível em todas as telas, indica se o acesso está válido. Se necessário, clique em **Entrar com Microsoft** para autenticar pelo Azure CLI.
-4. Use **Sprint atual** para consultar os itens da Sprint corrente, **Sprints do time** para navegar pelo calendário (três anteriores e três próximas inicialmente; role à esquerda para carregar mais anteriores e use o botão para carregar todas as próximas) e abrir, em cada Sprint, a capacidade agregada e os dias de folga da equipe consultados no Azure Boards. Em **Criar novo planejamento**, altere a Sprint selecionada para recalcular as sugestões e confira o responsável pela ocorrência mais recente de cada PBI.
+4. Use **Sprints do time** para navegar pelo calendário (três anteriores e três próximas inicialmente; role à esquerda para carregar mais anteriores e use o botão para carregar todas as próximas) e consultar, em cada Sprint, a capacidade agregada e os dias de folga da equipe.
 5. Em **Duplicar Sprint**, escolha origem e destino. A lista carrega novamente ao trocar a Sprint de origem; por padrão, o filtro **Somente atribuídos a mim** está ativo e usa a conta autenticada no Azure CLI. Se uma Task atribuída aparecer sem seu PBI no filtro, uma faixa azul informa que o PBI é exibido como contexto e mostra seu responsável. O checkbox **Selecionar Todos**, imediatamente acima da lista, marca os itens exibidos; ao marcá-lo novamente, limpa a seleção. Selecionar um PBI marca todas as Tasks do grupo; selecionar uma Task marca o PBI sem alterar as Tasks irmãs. Desmarcar o PBI desmarca todas as Tasks. Confira a prévia compacta: ela mostra somente os itens selecionados. **Cancelar** fecha a prévia sem enviar alterações. **Criar WI’s** cria os itens selecionados no destino, preservando tipo, título, descrição, tags, área e responsável; o Azure Boards aplica o estado padrão do tipo e as Tasks são relacionadas ao PBI copiado.
 
 O login usa `az login --allow-no-subscriptions`, permitindo que o Azure CLI escolha o fluxo interativo padrão. O parâmetro permite autenticar uma conta sem assinatura Azure; ele não substitui permissões no Azure DevOps. A faixa testa o acesso listando as iterações da equipe, diferenciando login necessário de falta de permissão. O Azure CLI mantém a sessão para reutilização entre consultas.
 
-## Regras
+## Configurações
 
-- A Sprint de destino é a Sprint corrente se ela começou há menos dias que o limite configurado; caso contrário, é a Sprint seguinte.
-- O histórico inclui a quantidade configurada de iterações anteriores à Sprint de destino.
-- Um PBI é sugerido quando aparece em pelo menos o limite de recorrência configurado. O mesmo vale para Tasks, agrupadas pelo PBI pai.
-- Títulos são comparados sem diferença entre maiúsculas/minúsculas, acentos e pontuação.
-- Tasks recorrentes aparecem agrupadas sob o respectivo PBI pai.
-- Configuração de organização, projeto, equipe e recorrência fica em `config.json` nesta pasta. O arquivo é ignorado pelo Git.
+Organização, projeto, equipe, área e tipos de PBI/Task ficam em `config.json` nesta pasta. O arquivo é ignorado pelo Git.
 
 ## Observações
 
-O planejamento recorrente continua sendo somente leitura. A ação **Criar WI’s** da tela **Duplicar Sprint** grava itens no Azure Boards e deve ser usada somente quando essa operação for desejada; confira a origem, o destino e a prévia antes de confirmar. Se a criação falhar parcialmente, a interface informa os IDs já criados e bloqueia uma nova tentativa na mesma prévia para evitar duplicatas. A porta pode ser alterada definindo `AZURE_PLANNER_PORT` antes de iniciar.
+A tela de Sprints é somente leitura. A ação **Criar WI’s** da tela **Duplicar Sprint** grava itens no Azure Boards; confira a origem, o destino e a prévia antes de confirmar. Se a criação falhar parcialmente, a interface informa os IDs já criados e bloqueia uma nova tentativa na mesma prévia para evitar duplicatas. A porta pode ser alterada definindo `AZURE_PLANNER_PORT` antes de iniciar.

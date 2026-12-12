@@ -10,7 +10,7 @@ test('navega pelas seções principais com estado acessível', async ({ connecte
   expect(versions.server).toMatch(/^[a-f0-9]{64}$/);
   expect(versions.frontend).toMatch(/^[a-f0-9]{64}$/);
 
-  for (const section of ['sprints', 'planning', 'duplicate', 'settings', 'current'] as const) {
+  for (const section of ['sprints', 'duplicate', 'settings'] as const) {
     await connectedApp.navigateTo(section);
     await expect(page.getByRole('heading', { name: sections[section] })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Menu principal' })

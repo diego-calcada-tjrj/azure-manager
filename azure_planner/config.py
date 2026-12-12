@@ -34,6 +34,6 @@ def load_config():
 
 def save_config(data):
     clean = {key: data.get(key, DEFAULT_CONFIG[key]) for key in DEFAULT_CONFIG}
-    with CONFIG_LOCK:
+    with _CONFIG_LOCK:
         CONFIG_FILE.write_text(json.dumps(clean, ensure_ascii=False, indent=2), encoding="utf-8")
     return clean

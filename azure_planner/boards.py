@@ -5,8 +5,10 @@ from __future__ import annotations
 import re
 from datetime import date, datetime
 
-from .config import AppError
 from .commands import az_available, run_az
+from .config import AppError
+
+
 
 def connection_status(config):
     if not az_available():
@@ -36,36 +38,6 @@ def connection_status(config):
         if any(token in lower for token in ("403", "tf400813", "not authorized", "access denied", "permission")):
             return {"state": "permission_denied", "detail": "A conta está autenticada, mas não conseguiu acessar a equipe ou o projeto configurado."}
         return {"state": "error", "detail": message[:500] or "Não foi possível validar o acesso ao Azure Boards."}
-
-
-def run_az(args, timeout=120):
-    if not az_available():
-        raise AppError("Azure CLI não encontrado. Instale o Azure CLI e reinicie a aplicação.")
-    command = ["az", *args]
-    started_at = datetime.now().timestamp()
-    log_id = command_started(args)
-    try:
-        proc = subprocess.run(command, text=True, capture_output=True, timeout=timeout, check=False)
-    except subprocess.TimeoutExpired as exc:
-        command_finished(log_id, "error", "Tempo limite excedido", started_at)
-        raise AppError("O Azure CLI excedeu o tempo limite. Tente novamente.") from exc
-    except Exception as exc:
-        command_finished(log_id, "error", f"Falha ao iniciar: {type(exc).__name__}", started_at)
-        raise
-    if proc.returncode:
-        command_finished(log_id, "error", f"Finalizado com código {proc.returncode}", started_at, proc.stdout or proc.stderr)
-        msg = (proc.stderr or proc.stdout).strip()
-        if "az login" in msg.lower() or "not logged" in msg.lower() or "authentication" in msg.lower():
-            msg = "Sessão do Azure CLI ausente ou expirada. Use o botão Entrar com Microsoft.\n" + msg
-        raise AppError(msg[-3500:] or "O Azure CLI retornou um erro.")
-    try:
-        parsed = json.loads(proc.stdout) if proc.stdout.strip() else None
-    except json.JSONDecodeError as exc:
-        command_finished(log_id, "error", "Resposta JSON inválida", started_at, proc.stdout)
-        raise AppError("Resposta inesperada do Azure CLI: " + proc.stdout[:500]) from exc
-    response = json.dumps(parsed, ensure_ascii=False, indent=2) if proc.stdout.strip() else ""
-    command_finished(log_id, "success", f"Concluído com código {proc.returncode}", started_at, response)
-    return parsed
 
 
 def context_args(config):

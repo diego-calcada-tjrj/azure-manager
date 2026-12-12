@@ -12,3 +12,10 @@ test('persiste a preferência de tema no contexto isolado do navegador', async (
   await darkTheme.setChecked(false);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
+
+test('salva as configurações locais sem alterar work items do Azure', async ({ connectedApp, page }) => {
+  const settings = new SettingsPage(page, connectedApp);
+  await settings.open();
+  await page.getByRole('button', { name: 'Salvar configurações' }).click();
+  await expect(page.locator('#settings-status')).toHaveText('Configurações salvas.');
+});

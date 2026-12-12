@@ -371,6 +371,11 @@ def duplicate_sprint_items(config, iteration_id):
     )
     raw = run_az(["boards", "query", "--wiql", wiql, *context_args(config)])
     items = [item for item in flatten_items(raw) if item["title"]]
+    mine_wiql = make_wiql(config, [source["path"]], assigned_to_me=True)
+    mine_raw = run_az(["boards", "query", "--wiql", mine_wiql, *context_args(config)])
+    mine_ids = {str(item["id"]) for item in flatten_items(mine_raw) if item["id"] is not None}
+    for item in items:
+        item["assigned_to_me"] = item["id"] is not None and str(item["id"]) in mine_ids
     items.sort(key=lambda item: (item["type"].casefold() == config["task_type"].casefold(), item["type"].casefold(), item["title"].casefold()))
     return {"origin": sprint_view(source), "items": items}
 

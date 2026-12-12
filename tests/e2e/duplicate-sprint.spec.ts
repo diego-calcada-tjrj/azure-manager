@@ -3,6 +3,7 @@ import { test, expect } from '../fixtures/application.fixture.js';
 test('pré-visualiza somente a seleção e cancelar preserva a seleção sem criar itens', async ({ connectedApp, page }) => {
   await connectedApp.navigateTo('duplicate');
 
+  await expect(page.getByRole('checkbox', { name: 'Somente atribuídos a mim' })).toBeChecked();
   const origin = page.getByLabel('Origem');
   const destination = page.getByLabel('Destino');
   await expect(origin).toBeEnabled({ timeout: 60_000 });
@@ -18,12 +19,15 @@ test('pré-visualiza somente a seleção e cancelar preserva a seleção sem cri
   const firstItemId = await checkboxes.first().getAttribute('data-work-item-id');
   await checkboxes.first().check();
   await expect(page.locator('#duplicate-list input:checked')).not.toHaveCount(0);
+  await page.getByRole('button', { name: 'Selecionar Todos' }).click();
+  await expect(page.locator('#duplicate-list input:not(:checked)')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Pré-visualizar' })).toBeEnabled();
   await page.getByRole('button', { name: 'Pré-visualizar' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Pré-visualização' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('[data-item-id]')).toHaveCount(await page.locator('#duplicate-list input:checked').count());
+  const selectedCount = Number((await page.locator('#duplicate-count').innerText()).match(/\d+/)?.[0]);
+  await expect(dialog.locator('[data-item-id]')).toHaveCount(selectedCount);
   await expect(dialog.locator('input[type="checkbox"]')).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Criar WI’s' })).toBeVisible();
 

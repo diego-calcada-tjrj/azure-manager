@@ -173,18 +173,18 @@
     .capacity-error { color: var(--red); font-size: 11px; }
     .command-dock { position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; border-top: 1px solid #314b65; background: #10283f; color: #e7eef7; box-shadow: 0 -4px 18px #1020331c; }
     .command-dock[aria-expanded="true"] { height: min(330px, 55vh); }
-    .command-head { display: flex; align-items: center; gap: 9px; height: 50px; padding: 0 16px; }
-    .command-toggle { display: flex; min-width: 116px; align-items: center; justify-content: center; gap: 8px; padding: 7px 11px; border: 1px solid #37536d; background: #203d59; color: #e7eef7; font-size: 12px; }
+    .command-head { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; }
+    .command-toggle { display: flex; min-width: 104px; align-items: center; justify-content: center; gap: 7px; padding: 4px 9px; border: 1px solid #37536d; background: #203d59; color: #e7eef7; font-size: 11px; }
     .command-toggle:hover { background: #294b6c; }
     .command-chevron { font-size: 10px; transition: transform .15s; }
     .command-dock[aria-expanded="true"] .command-chevron { transform: rotate(180deg); }
-    .command-title { font-weight: 700; }
-    .command-count { margin-right: auto; color: #afc2d4; font-size: 12px; }
-    .command-indicator { width: 8px; height: 8px; border-radius: 50%; background: #71869b; }
+    .command-title { font-size: 12px; font-weight: 700; }
+    .command-count { margin-right: auto; color: #afc2d4; font-size: 11px; }
+    .command-indicator { width: 7px; height: 7px; border-radius: 50%; background: #71869b; }
     .command-indicator.running { background: #e6ad31; box-shadow: 0 0 0 3px #e6ad3126; }
-    .command-clear { padding: 6px 9px; background: transparent; color: #a9bdcf; font-size: 11px; font-weight: 500; }
+    .command-clear { padding: 4px 7px; background: transparent; color: #a9bdcf; font-size: 10px; font-weight: 500; }
     .command-clear:hover { background: #1c3a56; color: #e5edf5; }
-    .command-body { height: calc(100% - 50px); overflow: auto; padding: 0 12px 10px; border-top: 1px solid #314b65; }
+    .command-body { height: calc(100% - 36px); overflow: auto; padding: 0 12px 10px; border-top: 1px solid #314b65; }
     .command-empty { padding: 18px 5px; color: #afc2d4; font-size: 13px; }
     .command-table { width: 100%; min-width: 650px; border-collapse: collapse; font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; }
     .command-table th, .command-table td { padding: 8px 9px; border-bottom: 1px solid #263f57; text-align: left; vertical-align: top; }
@@ -282,11 +282,9 @@
       .sprint-timeline::before { right: 110px; left: 110px; }
       .timeline-scroll { margin: 0 -5px; }
       .sprint-count { width: 100%; margin: 0; }
-      .command-head { gap: 7px; padding: 0 10px; }
-      .command-title { font-size: 13px; }
-      .command-count { font-size: 11px; }
-      .command-toggle { min-width: 82px; padding: 7px; }
-      .command-clear { padding: 6px; }
+      .command-head { gap: 6px; height: 34px; padding: 0 8px; }
+      .command-toggle { min-width: 78px; padding: 4px 6px; }
+      .command-clear { padding: 4px 5px; }
     }
     @media (max-width: 430px) {
       .grid { grid-template-columns: 1fr; }
@@ -296,7 +294,7 @@
       .heading-actions { align-items: flex-start; }
       .current-filter { flex: 1 1 100%; }
       .command-title { max-width: 114px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .command-toggle { min-width: 76px; }
+      .command-toggle { min-width: 72px; }
     }
   </style>
 </head>

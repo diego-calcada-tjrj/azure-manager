@@ -192,10 +192,14 @@
     .command-table td { color: #d9e4ef; }
     .command-table .cmd { color: #f1f5f9; white-space: pre-wrap; word-break: break-word; }
     .command-response-row > td { padding: 5px 12px 10px; }
-    .command-response { width: 100%; }
+    .command-response { display: flex; width: 100%; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
     .command-response summary { color: #9bd3f7; cursor: pointer; font: 600 11px system-ui; }
-    .command-response pre { width: 100%; max-height: 38vh; margin: 7px 0 0; overflow: auto; border-color: #37536d; background: #0a1b2a; color: #d9e4ef; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .command-response pre { width: 100%; max-height: 38vh; margin: 0; overflow: auto; border-color: #37536d; background: #0a1b2a; color: #d9e4ef; white-space: pre-wrap; overflow-wrap: anywhere; }
     .command-response-hint { margin: 7px 0 0; color: #afc2d4; font: 11px/1.45 system-ui; }
+    .command-copy { display: inline-grid; width: 28px; height: 27px; place-items: center; padding: 4px; border: 1px solid #37536d; background: #17334e; color: #afc2d4; }
+    .command-copy:hover { background: #294b6c; color: #fff; }
+    .command-copy svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; }
+    .command-copy-feedback { color: #6dd5a0; font: 11px/1.4 system-ui; }
     .command-state { font: 600 11px system-ui; white-space: nowrap; }
     .command-state.success { color: #6dd5a0; }
     .command-state.error { color: #ff8989; }
@@ -396,7 +400,7 @@ function renderCommands(commands){
     const label={running:'Executando',success:'Concluído',error:'Falhou'}[c.status]||c.status;
     const duration=c.duration_ms===null?'—':`${(c.duration_ms/1000).toFixed(1)} s`;
     const responseRow=c.has_response
-      ?`<tr class="command-response-row"><td colspan="5"><details class="command-response"><summary>Ver retorno da API</summary>${c.response!==undefined?`<pre>${esc(c.response)}</pre>`:'<p class="command-response-hint">Ative “Exibir informações sensíveis no console” em Configurações para revelar o retorno.</p>'}</details></td></tr>`
+      ?`<tr class="command-response-row"><td colspan="5"><details class="command-response"><summary>Ver retorno da API</summary>${c.response!==undefined?`<button class="command-copy" type="button" title="Copiar retorno" aria-label="Copiar retorno"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="3" width="10" height="12" rx="1.5"></rect><path d="M13 15v2H4a1 1 0 0 1-1-1V6h2"></path></svg></button><span class="command-copy-feedback" role="status" aria-live="polite"></span><pre>${esc(c.response)}</pre>`:'<p class="command-response-hint">Ative “Exibir informações sensíveis no console” em Configurações para revelar o retorno.</p>'}</details></td></tr>`
       :'';
     return `<tr><td>${esc(time)}</td><td class="cmd">${esc(c.command)}</td><td><span class="command-state ${esc(c.status)}">${esc(label)}</span></td><td>${esc(duration)}</td><td>${esc(c.result)}</td></tr>${responseRow}`
   }).join('')}</tbody></table>`;
@@ -409,6 +413,15 @@ async function pollCommands(){try{const r=await fetch(`/api/commands${showSensit
 const commandDock=$('command-dock');
 $('command-toggle').onclick=()=>{const expanded=commandDock.getAttribute('aria-expanded')!=='true';commandDock.setAttribute('aria-expanded',String(expanded));$('command-toggle').setAttribute('aria-expanded',String(expanded));$('command-toggle').querySelector('.command-toggle-label').textContent=expanded?'Recolher':'Expandir';$('command-body').hidden=!expanded};
 $('command-clear').onclick=async()=>{try{await fetch('/api/commands/clear',{method:'POST'});lastCommandSnapshot='';renderCommands([])}catch{}};
+$('command-content').addEventListener('click',async event=>{
+  const button=event.target.closest('.command-copy');
+  if(!button)return;
+  const response=button.closest('.command-response')?.querySelector('pre')?.textContent||'';
+  const feedback=button.closest('.command-response')?.querySelector('.command-copy-feedback');
+  if(!response||!feedback)return;
+  try{await navigator.clipboard.writeText(response);feedback.textContent='Retorno copiado.'}
+  catch{feedback.textContent='Não foi possível copiar. Verifique a permissão da área de transferência.'}
+});
 let observedApplicationVersion='';
 async function pollApplicationVersion(){try{const response=await fetch('/api/version',{cache:'no-store'});if(response.ok){const version=JSON.stringify(await response.json());if(observedApplicationVersion&&version!==observedApplicationVersion){window.location.reload();return}observedApplicationVersion=version}}catch{}setTimeout(pollApplicationVersion,1500)}
 function showPage(name){document.querySelectorAll('.page').forEach(p=>{const active=p.id==='page-'+name;p.hidden=!active;p.classList.toggle('hidden',!active)});document.querySelectorAll('.nav-item').forEach(b=>{const active=b.dataset.page===name;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(name==='current')loadCurrent();if(name==='sprints'&&!sprintsLoaded)loadSprints()}

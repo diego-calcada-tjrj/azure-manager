@@ -16,6 +16,10 @@ test('expande o retorno de um comando quando a exibição sensível está habili
   const responseBody = responseDetails.locator('pre');
   await expect(responseBody).toBeVisible();
   await expect(responseBody).not.toBeEmpty();
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
+  await responseDetails.getByRole('button', { name: 'Copiar retorno' }).click();
+  await expect(responseDetails.getByRole('status')).toHaveText('Retorno copiado.');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await responseBody.textContent());
 
   await sensitiveOutput.uncheck();
 });

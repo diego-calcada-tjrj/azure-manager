@@ -8,6 +8,9 @@ from datetime import date, datetime
 from .config import AppError
 from .commands import az_available, run_az
 
+PBI_TYPE = "Product Backlog Item"
+TASK_TYPE = "Task"
+
 def connection_status(config):
     if not az_available():
         return {"state": "cli_missing", "detail": "Instale o Azure CLI neste ambiente para acessar o Azure Boards."}
@@ -36,36 +39,6 @@ def connection_status(config):
         if any(token in lower for token in ("403", "tf400813", "not authorized", "access denied", "permission")):
             return {"state": "permission_denied", "detail": "A conta está autenticada, mas não conseguiu acessar a equipe ou o projeto configurado."}
         return {"state": "error", "detail": message[:500] or "Não foi possível validar o acesso ao Azure Boards."}
-
-
-def run_az(args, timeout=120):
-    if not az_available():
-        raise AppError("Azure CLI não encontrado. Instale o Azure CLI e reinicie a aplicação.")
-    command = ["az", *args]
-    started_at = datetime.now().timestamp()
-    log_id = command_started(args)
-    try:
-        proc = subprocess.run(command, text=True, capture_output=True, timeout=timeout, check=False)
-    except subprocess.TimeoutExpired as exc:
-        command_finished(log_id, "error", "Tempo limite excedido", started_at)
-        raise AppError("O Azure CLI excedeu o tempo limite. Tente novamente.") from exc
-    except Exception as exc:
-        command_finished(log_id, "error", f"Falha ao iniciar: {type(exc).__name__}", started_at)
-        raise
-    if proc.returncode:
-        command_finished(log_id, "error", f"Finalizado com código {proc.returncode}", started_at, proc.stdout or proc.stderr)
-        msg = (proc.stderr or proc.stdout).strip()
-        if "az login" in msg.lower() or "not logged" in msg.lower() or "authentication" in msg.lower():
-            msg = "Sessão do Azure CLI ausente ou expirada. Use o botão Entrar com Microsoft.\n" + msg
-        raise AppError(msg[-3500:] or "O Azure CLI retornou um erro.")
-    try:
-        parsed = json.loads(proc.stdout) if proc.stdout.strip() else None
-    except json.JSONDecodeError as exc:
-        command_finished(log_id, "error", "Resposta JSON inválida", started_at, proc.stdout)
-        raise AppError("Resposta inesperada do Azure CLI: " + proc.stdout[:500]) from exc
-    response = json.dumps(parsed, ensure_ascii=False, indent=2) if proc.stdout.strip() else ""
-    command_finished(log_id, "success", f"Concluído com código {proc.returncode}", started_at, response)
-    return parsed
 
 
 def context_args(config):
@@ -208,8 +181,8 @@ def duplicate_sprint_items(config, iteration_id):
         raise AppError("A Sprint de origem não pertence à equipe configurada.")
     path = source["path"].replace("'", "''")
     area = config["area"].replace("'", "''")
-    pbi_type = config["pbi_type"].replace("'", "''")
-    task_type = config["task_type"].replace("'", "''")
+    pbi_type = PBI_TYPE.replace("'", "''")
+    task_type = TASK_TYPE.replace("'", "''")
     wiql = (
         "SELECT [System.Id], [System.Title], [System.WorkItemType], [System.IterationPath], "
         "[System.AreaPath], [System.Parent], [System.State], [System.AssignedTo], [System.Description], "
@@ -224,7 +197,7 @@ def duplicate_sprint_items(config, iteration_id):
     mine_ids = {str(item["id"]) for item in flatten_items(mine_raw) if item["id"] is not None}
     for item in items:
         item["assigned_to_me"] = item["id"] is not None and str(item["id"]) in mine_ids
-    items.sort(key=lambda item: (item["type"].casefold() == config["task_type"].casefold(), item["type"].casefold(), item["title"].casefold()))
+    items.sort(key=lambda item: (item["type"].casefold() == TASK_TYPE.casefold(), item["type"].casefold(), item["title"].casefold()))
     return {"origin": sprint_view(source), "items": items}
 
 
@@ -252,7 +225,7 @@ def create_sprint_duplicates(config, origin_id, destination_id, selected_ids):
         raise AppError("Um ou mais work items selecionados não pertencem mais à Sprint de origem. Atualize a lista e tente novamente.")
 
     selected = [available_by_id[item_id] for item_id in selected_ids]
-    selected.sort(key=lambda item: (item["type"].casefold() == config["task_type"].casefold(), item["type"].casefold(), item["title"].casefold()))
+    selected.sort(key=lambda item: (item["type"].casefold() == TASK_TYPE.casefold(), item["type"].casefold(), item["title"].casefold()))
     created = []
     new_id_by_source_id = {}
     try:
@@ -283,7 +256,7 @@ def create_sprint_duplicates(config, origin_id, destination_id, selected_ids):
             created.append(created_item)
             new_id_by_source_id[str(item["id"])] = str(new_id)
 
-            if item["type"].casefold() == config["task_type"].casefold() and item["parent"] is not None:
+            if item["type"].casefold() == TASK_TYPE.casefold() and item["parent"] is not None:
                 parent_id = new_id_by_source_id.get(str(item["parent"]), str(item["parent"]))
                 run_az([
                     "boards", "work-item", "relation", "add",

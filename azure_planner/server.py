@@ -20,7 +20,8 @@ from .boards import (
     duplicate_sprint_items, sprint_capacity, sprint_window,
 )
 from .commands import (
-    COMMAND_LOG, COMMAND_LOG_LOCK, az_available, command_finished,
+    COMMAND_LOG, COMMAND_LOG_LOCK, az_available, close_persistent_log, command_finished,
+    prune_persistent_logs,
     command_started, run_az,
 )
 from .config import ROOT, AppError, load_config, save_config
@@ -160,6 +161,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    prune_persistent_logs()
     port = int(os.environ.get("AZURE_PLANNER_PORT", "8765"))
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}"
@@ -173,6 +175,7 @@ def main():
         print("\nEncerrando aplicação.")
     finally:
         server.server_close()
+        close_persistent_log()
 
 
 def watch_server_source():
@@ -226,11 +229,15 @@ def run_login(args):
             with AUTH_LOCK:
                 AUTH_STATE["output"] = "\n".join(lines)[-8000:]
         code = proc.wait(timeout=300)
-        command_finished(log_id, "success" if code == 0 else "error", f"Finalizado com código {code}", started_at)
+        command_finished(
+            log_id, "success" if code == 0 else "error",
+            f"Finalizado com código {code}", started_at,
+            response="\n".join(lines), exit_code=code,
+        )
         with AUTH_LOCK:
             AUTH_STATE.update({"running": False, "success": code == 0, "output": "\n".join(lines)[-8000:] or ("Login concluído." if code == 0 else "Falha no login Azure.")})
     except Exception as exc:
-        command_finished(log_id, "error", f"Falha: {type(exc).__name__}", started_at)
+        command_finished(log_id, "error", f"Falha: {type(exc).__name__}", started_at, response=str(exc))
         with AUTH_LOCK:
             AUTH_STATE.update({"running": False, "success": False, "output": str(exc)})
 

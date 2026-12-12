@@ -58,7 +58,7 @@ O relatório HTML abre automaticamente fora do CI. No pipeline, HTML e diagnóst
 ## Primeiro uso
 
 1. Em **Configurações**, informe a URL da organização, o projeto e o nome da equipe do Azure Boards.
-2. Confirme o caminho `eproc\eproc\DIDEP` e o tipo de item de backlog do processo do projeto (`Product Backlog Item` ou `User Story`, por exemplo); salve as configurações.
+2. Confirme o caminho `eproc\eproc\DIDEP` e salve as configurações. A duplicação usa os tipos fixos `Product Backlog Item` e `Task`.
 3. A faixa de conexão, visível em todas as telas, indica se o acesso está válido. Se necessário, clique em **Entrar com Microsoft** para autenticar pelo Azure CLI.
 4. Use **Sprints do time** para navegar pelo calendário (três anteriores e três próximas inicialmente; role à esquerda para carregar mais anteriores e use o botão para carregar todas as próximas) e consultar, em cada Sprint, a capacidade agregada e os dias de folga da equipe.
 5. Em **Duplicar Sprint**, escolha origem e destino. A lista carrega novamente ao trocar a Sprint de origem; por padrão, o filtro **Somente atribuídos a mim** está ativo e usa a conta autenticada no Azure CLI. Se uma Task atribuída aparecer sem seu PBI no filtro, uma faixa azul informa que o PBI é exibido como contexto e mostra seu responsável. O checkbox **Selecionar Todos**, imediatamente acima da lista, marca os itens exibidos; ao marcá-lo novamente, limpa a seleção. Selecionar um PBI marca todas as Tasks do grupo; selecionar uma Task marca o PBI sem alterar as Tasks irmãs. Desmarcar o PBI desmarca todas as Tasks. Confira a prévia compacta: ela mostra somente os itens selecionados. **Cancelar** fecha a prévia sem enviar alterações. **Criar WI’s** cria os itens selecionados no destino, preservando tipo, título, descrição, tags, área e responsável; o Azure Boards aplica o estado padrão do tipo e as Tasks são relacionadas ao PBI copiado.
@@ -67,7 +67,11 @@ O login usa `az login --allow-no-subscriptions`, permitindo que o Azure CLI esco
 
 ## Configurações
 
-Organização, projeto, equipe, área e tipos de PBI/Task ficam em `config.json` nesta pasta. O arquivo é ignorado pelo Git.
+Organização, projeto, equipe, área, tamanho máximo do log e dias de retenção ficam em `config.json` nesta pasta. O tamanho aceita de 1 a 1024 MB (padrão 10 MB), e a retenção de 1 a 3650 dias (padrão 30 dias). A aplicação grava comandos CLI concluídos e suas respostas em `logs/azure-planner.log`; ao atingir o tamanho configurado, inicia outro arquivo com data no nome e remove arquivos expirados ao iniciar e ao gravar. O diretório `logs/` e `config.json` são ignorados pelo Git. As respostas podem conter dados retornados pelo Azure CLI; mantenha o arquivo local e não o compartilhe sem revisar.
+
+## Verificações locais
+
+Execute os testes unitários isolados com `python3 -m unittest discover -s tests/unit`. Para validar a interface e a integração somente leitura com o Azure Boards, use `npm run test:e2e` conforme as variáveis e pré-requisitos descritos acima.
 
 ## Observações
 

@@ -350,9 +350,10 @@
           <div><label for="project">Projeto</label><input id="project" placeholder="Nome do projeto"></div>
           <div><label for="team">Equipe</label><input id="team" placeholder="Nome da equipe"></div>
           <div><label for="area">Area Path</label><input id="area"></div>
-          <div><label for="pbi_type">Tipo de PBI</label><input id="pbi_type" placeholder="Product Backlog Item"></div>
-          <div><label for="task_type">Tipo de Task</label><input id="task_type" placeholder="Task"></div>
+          <div><label for="log_max_size_mb">Tamanho máximo do arquivo de log (MB)</label><input id="log_max_size_mb" type="number" min="1" max="1024" step="1" required></div>
+          <div><label for="log_retention_days">Dias para manter os logs</label><input id="log_retention_days" type="number" min="1" max="3650" step="1" required></div>
         </div>
+        <p class="helper">Os comandos e respostas são gravados em <code>logs/azure-planner.log</code>. Arquivos antigos são removidos no limite de retenção. O log é local, ignorado pelo Git e pode conter dados retornados pelo Azure CLI.</p>
         <label class="theme-pref sensitive-pref"><input id="dark-theme" type="checkbox"><span>Usar tema escuro<small>Aplica a aparência escura neste navegador.</small></span></label>
         <label class="sensitive-pref"><input id="show-sensitive-commands" type="checkbox"><span>Exibir informações sensíveis no console<small>Mostra organização, projeto, consultas WIQL e retornos das APIs.</small></span></label>
         <div class="toolbar"><button id="save-settings" class="primary">Salvar configurações</button><button id="login" class="secondary">Entrar com Microsoft</button><span id="settings-status" class="status"></span></div>
@@ -378,15 +379,15 @@
   <div id="command-body" class="command-body" hidden><div id="command-content" class="command-empty">Aguardando comandos…</div></div>
 </section>
 <script>
-const $=id=>document.getElementById(id);const fields=['organization','project','team','area','pbi_type','task_type'];let loginPending=false,loginStartedInThisPage=false,authResultHandled=false,connectionRequest=0,connectionTimer=null,sprintsLoaded=false,sprintOlder=3,sprintNewer=3,sprintsLoading=false,hasOlderSprints=true,hasNewerSprints=true,olderLoadGestureActive=false,olderGestureTimer=null,lastTimelineScrollLeft=0;
+const $=id=>document.getElementById(id);const fields=['organization','project','team','area'];const TASK_TYPE='Task';let loginPending=false,loginStartedInThisPage=false,authResultHandled=false,connectionRequest=0,connectionTimer=null,sprintsLoaded=false,sprintOlder=3,sprintNewer=3,sprintsLoading=false,hasOlderSprints=true,hasNewerSprints=true,olderLoadGestureActive=false,olderGestureTimer=null,lastTimelineScrollLeft=0;
 $('dark-theme').checked=document.documentElement.dataset.theme==='dark';
 $('dark-theme').addEventListener('change',event=>{
   const theme=event.target.checked?'dark':'light';
   document.documentElement.dataset.theme=theme;
   try{localStorage.setItem('app-theme',theme)}catch{}
 });
-function config(){const c={};for(const f of fields)c[f]=$(f).value;return c}
-function setConfig(c){for(const f of fields)if(c[f]!==undefined)$(f).value=c[f]}
+function config(){const c={};for(const f of fields)c[f]=$(f).value;c.log_max_size_mb=Number($('log_max_size_mb').value);c.log_retention_days=Number($('log_retention_days').value);return c}
+function setConfig(c){for(const f of fields)if(c[f]!==undefined)$(f).value=c[f];for(const f of ['log_max_size_mb','log_retention_days'])if(c[f]!==undefined)$(f).value=c[f]}
 async function api(path,data){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Falha na operação');return j}
 function setStatus(el,msg,kind=''){el.textContent=msg;el.className='status '+kind}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -430,8 +431,8 @@ let duplicateIterationsLoaded=false,duplicateItems=[],duplicateSelected=new Set(
 function duplicateDate(value){if(!value)return '';const date=new Date(`${value.slice(0,10)}T00:00:00Z`);const parts=Object.fromEntries(new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',timeZone:'UTC'}).formatToParts(date).map(part=>[part.type,part.value]));return `${parts.day}/${parts.month.replace(/\./g,'').toLocaleLowerCase('pt-BR')}`}
 function duplicateIterationLabel(item){return `${item.name} · ${duplicateDate(item.start)}${item.finish?` a ${duplicateDate(item.finish)}`:''}${item.position==='current'?'   •   SPRINT ATUAL':''}`}
 function duplicateVisibleItems(){return $('duplicate-assigned-only').checked?duplicateItems.filter(item=>item.assigned_to_me):duplicateItems}
-function duplicateDisplayedItems(){const visible=duplicateVisibleItems(),byId=new Map(duplicateItems.map(item=>[String(item.id),item])),displayed=new Map(visible.map(item=>[String(item.id),item])),taskType=config().task_type.toLocaleLowerCase('pt-BR');for(const item of visible){if(String(item.type).toLocaleLowerCase('pt-BR')!==taskType)continue;const parent=byId.get(String(item.parent??''));if(parent)displayed.set(String(parent.id),parent)}return [...displayed.values()]}
-function hasDuplicateParentContext(){if(!$('duplicate-assigned-only').checked)return false;const taskType=config().task_type.toLocaleLowerCase('pt-BR'),visible=duplicateVisibleItems();return visible.some(item=>String(item.type).toLocaleLowerCase('pt-BR')===taskType&&duplicateItems.some(parent=>String(parent.id)===String(item.parent??'')&&String(parent.type).toLocaleLowerCase('pt-BR')!==taskType&&!parent.assigned_to_me))}
+function duplicateDisplayedItems(){const visible=duplicateVisibleItems(),byId=new Map(duplicateItems.map(item=>[String(item.id),item])),displayed=new Map(visible.map(item=>[String(item.id),item])),taskType=TASK_TYPE.toLocaleLowerCase('pt-BR');for(const item of visible){if(String(item.type).toLocaleLowerCase('pt-BR')!==taskType)continue;const parent=byId.get(String(item.parent??''));if(parent)displayed.set(String(parent.id),parent)}return [...displayed.values()]}
+function hasDuplicateParentContext(){if(!$('duplicate-assigned-only').checked)return false;const taskType=TASK_TYPE.toLocaleLowerCase('pt-BR'),visible=duplicateVisibleItems();return visible.some(item=>String(item.type).toLocaleLowerCase('pt-BR')===taskType&&duplicateItems.some(parent=>String(parent.id)===String(item.parent??'')&&String(parent.type).toLocaleLowerCase('pt-BR')!==taskType&&!parent.assigned_to_me))}
 function setDuplicateStatus(message,kind=''){setStatus($('duplicate-status'),message,kind)}
 function updateDuplicateSelection(){
   $('duplicate-count').textContent=`${duplicateSelected.size} item${duplicateSelected.size===1?'':'s'} selecionado${duplicateSelected.size===1?'':'s'}`;
@@ -441,7 +442,7 @@ function updateDuplicateSelection(){
   selectAll.disabled=!displayed.length||duplicateLoading||duplicateCreating;selectAll.checked=displayed.length>0&&selectedCount===displayed.length;selectAll.indeterminate=selectedCount>0&&selectedCount<displayed.length;
 }
 function duplicateGroups(items=duplicateItems){
-  const taskType=config().task_type.toLocaleLowerCase('pt-BR'),parents=items.filter(item=>String(item.type).toLocaleLowerCase('pt-BR')!==taskType),tasks=items.filter(item=>String(item.type).toLocaleLowerCase('pt-BR')===taskType),byId=new Map(parents.map(item=>[String(item.id),item]));
+  const taskType=TASK_TYPE.toLocaleLowerCase('pt-BR'),parents=items.filter(item=>String(item.type).toLocaleLowerCase('pt-BR')!==taskType),tasks=items.filter(item=>String(item.type).toLocaleLowerCase('pt-BR')===taskType),byId=new Map(parents.map(item=>[String(item.id),item]));
   const children=new Map();for(const task of tasks){const key=String(task.parent??'');if(byId.has(key)){if(!children.has(key))children.set(key,[]);children.get(key).push(task)}}
   return {parents,tasks,byId,children,unmatched:tasks.filter(item=>!byId.has(String(item.parent??'')))};
 }
@@ -502,7 +503,7 @@ $('duplicate-origin').addEventListener('change',loadDuplicateItems);
 $('duplicate-destination').addEventListener('change',()=>{if($('duplicate-origin').value===$('duplicate-destination').value)setDuplicateStatus('Origem e destino precisam ser Sprints diferentes.','error');else setDuplicateStatus('');updateDuplicateSelection()});
 $('duplicate-assigned-only').addEventListener('change',()=>{duplicateSelected.clear();renderDuplicateList();updateDuplicateSelection();if(!duplicateLoading&&duplicateItems.length)setDuplicateStatus(duplicateLoadedMessage(),'ok')});
 function setDuplicateItemSelection(item,checked){
-  const taskType=config().task_type.toLocaleLowerCase('pt-BR'),isTask=String(item.type).toLocaleLowerCase('pt-BR')===taskType;
+  const taskType=TASK_TYPE.toLocaleLowerCase('pt-BR'),isTask=String(item.type).toLocaleLowerCase('pt-BR')===taskType;
   if(isTask){
     const id=String(item.id),parentId=String(item.parent??''),parent=duplicateItems.find(row=>String(row.id)===parentId);
     if(checked){duplicateSelected.add(id);if(parent)duplicateSelected.add(String(parent.id))}else duplicateSelected.delete(id);
@@ -558,7 +559,8 @@ async function pollAuth(){
   }catch{}setTimeout(pollAuth,1600)
 }
 $('connection-action').onclick=()=>{const action=$('connection-action').dataset.action;if(action==='login')startLogin();else if(action==='settings')showPage('settings');else checkConnection()};
-$('save-settings').onclick=async()=>{try{const j=await api('/api/config',config());setConfig(j.config);setStatus($('settings-status'),'Configurações salvas.','ok');checkConnection(j.config)}catch(e){setStatus($('settings-status'),e.message,'error')}};
+function validLogSettings(){for(const [id,label,min,max] of [['log_max_size_mb','Tamanho máximo do log',1,1024],['log_retention_days','Dias de retenção',1,3650]]){const value=Number($(id).value);if(!Number.isInteger(value)||value<min||value>max){setStatus($('settings-status'),`${label}: informe um número inteiro entre ${min} e ${max}.`,'error');$(id).focus();return false}}return true}
+$('save-settings').onclick=async()=>{if(!validLogSettings())return;try{const j=await api('/api/config',config());setConfig(j.config);setStatus($('settings-status'),'Configurações salvas.','ok');checkConnection(j.config)}catch(e){setStatus($('settings-status'),e.message,'error')}};
 $('login').onclick=()=>startLogin();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkConnection()});
 async function loadSprints(older=sprintOlder,newer=sprintNewer){

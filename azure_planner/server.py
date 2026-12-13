@@ -16,7 +16,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from .boards import (
-    connection_status, create_sprint_duplicates, duplicate_iterations,
+    connection_status, create_sprint, create_sprint_duplicates, duplicate_iterations,
     duplicate_sprint_items, sprint_capacity, sprint_window, update_sprint_dates,
 )
 from .commands import (
@@ -135,6 +135,15 @@ class Handler(BaseHTTPRequestHandler):
                     data.get("finish"),
                 )
                 self.send_json({"iteration": result})
+            elif path == "/api/sprints/create":
+                config = save_config(data)
+                result = create_sprint(
+                    config,
+                    data.get("name"),
+                    data.get("start"),
+                    data.get("finish"),
+                )
+                self.send_json({"sprint": result})
             elif path == "/api/sprint-capacity":
                 config = save_config(data)
                 self.send_json(sprint_capacity(config, data.get("iteration_id")))

@@ -23,3 +23,17 @@ test('permite pré-visualizar um ajuste de datas e cancelar sem salvar', async (
   await sprints.cancelDateEditMode();
   await expect(currentSprint.locator('.sprint-dates')).toHaveText(originalDates);
 });
+
+test('abre e cancela o rascunho de uma nova Sprint sem criar no Azure', async ({ connectedApp, page }) => {
+  const sprints = new TeamSprintsPage(page, connectedApp);
+  await sprints.open();
+  await sprints.openNewSprintDraft();
+
+  await expect(page.getByRole('listitem', { name: 'Rascunho de nova Sprint' })).toBeVisible();
+  await expect(page.getByLabel('Nome')).not.toHaveValue('');
+  await expect(page.getByLabel('Início (1º dia útil)')).not.toHaveValue('');
+  await expect(page.getByLabel('Fim (1 mês)')).not.toHaveValue('');
+
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Nova Sprint' })).toBeVisible();
+});

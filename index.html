@@ -191,6 +191,23 @@
     .sprint-edit-result.success { color: #176643; font-weight: 650; }
     .sprint-edit-result.error { color: var(--red); font-weight: 650; }
     .sprint-edit-result .spinner { width: 21px; height: 21px; }
+    .new-sprint-card .sprint-card-content { min-height: 350px; }
+    .new-sprint-launch { position: relative; display: flex; min-height: 318px; flex-direction: column; align-items: center; justify-content: center; padding: 22px; border: 2px dashed #1680cf; border-radius: 8px; color: #0871bd; text-align: center; }
+    .new-sprint-launch button { padding: 5px; background: transparent; color: #0871bd; font-size: 13px; font-weight: 550; }
+    .new-sprint-plus { display: block; font-size: 34px; font-weight: 400; line-height: 1; }
+    .new-sprint-launch small { position: absolute; right: 8px; bottom: 10px; left: 8px; color: var(--muted); font-size: 11px; }
+    .new-sprint-draft .sprint-card-content { border: 2px dashed #1680cf; background: #f1f8fd; }
+    .new-sprint-form { display: grid; gap: 8px; margin-top: 7px; }
+    .new-sprint-form label { margin: 0; color: #334d65; font-size: 11px; font-weight: 550; }
+    .new-sprint-form input:not([type="checkbox"]) { min-height: 36px; margin-top: 2px; padding: 6px 8px; font-size: 12px; }
+    .new-sprint-form .new-sprint-duration { margin: 0; color: #405b73; font-size: 12px; }
+    .new-sprint-warning { margin: 0; padding: 7px 8px; border-radius: 6px; background: #fff0cc; color: #784307; font-size: 11px; line-height: 1.4; }
+    .new-sprint-error { margin: 0; padding: 7px 8px; border-radius: 6px; background: #fff0f1; color: #9a2633; font-size: 11px; line-height: 1.4; }
+    .new-sprint-form-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 8px; }
+    .new-sprint-form-actions button { min-height: 35px; padding: 6px 10px; font-size: 12px; }
+    .new-sprint-progress { border-color: #cfe0ec; background: #f5f9fc; }
+    .new-sprint-success .sprint-card-content { border: 2px solid #208552; }
+    .new-sprint-success .sprint-edit-result { justify-content: flex-start; color: #176643; }
     .capacity-toggle { margin-top: 10px; padding: 6px 7px; background: transparent; color: var(--blue); font-size: 11px; text-align: left; }
     .capacity-toggle:hover { background: var(--blue-pale); }
     .capacity-panel { margin-top: 8px; padding-top: 9px; border-top: 1px solid #dce8f2; }
@@ -277,6 +294,13 @@
     :root[data-theme="dark"] .sprint-edit-controls strong { color: #d9e8f3; }
     :root[data-theme="dark"] .sprint-edit-controls button { border-color: #3989bd; background: #172f43; color: #9bd8ff; }
     :root[data-theme="dark"] .sprint-edit-result.success { color: #91dcb5; }
+    :root[data-theme="dark"] .new-sprint-draft .sprint-card-content { border-color: #3989bd; background: #172f43; }
+    :root[data-theme="dark"] .new-sprint-launch { border-color: #3989bd; color: #9bd8ff; }
+    :root[data-theme="dark"] .new-sprint-launch button { color: #9bd8ff; }
+    :root[data-theme="dark"] .new-sprint-warning { background: #382b17; color: #f4ce8c; }
+    :root[data-theme="dark"] .new-sprint-error { background: #3a2027; color: #ffadb4; }
+    :root[data-theme="dark"] .new-sprint-success .sprint-card-content { border-color: #39875d; }
+    :root[data-theme="dark"] .new-sprint-success .sprint-edit-result { color: #91dcb5; }
     :root[data-theme="dark"] .capacity-toggle { color: #83c8f1; }
     :root[data-theme="dark"] .capacity-toggle:hover { background: #1b3c56; }
     :root[data-theme="dark"] .capacity-panel { border-top-color: #30475b; }
@@ -442,6 +466,7 @@ function renderCommands(commands){
     return `<tr><td>${esc(time)}</td><td class="cmd">${esc(c.command)}</td><td><span class="command-state ${esc(c.status)}">${esc(label)}</span></td><td>${esc(duration)}</td><td>${esc(c.result)}</td></tr>${responseRow}`
   }).join('')}</tbody></table>`;
 }
+let newSprintState='closed',newSprintDraft=null,newSprintAutoName=true,newSprintError='',newSprintPartial=false,newSprintCreated=null;
 let showSensitiveCommands=false,lastCommandSnapshot='';
 try{showSensitiveCommands=localStorage.getItem('show-sensitive-commands')==='true'}catch{}
 $('show-sensitive-commands').checked=showSensitiveCommands;
@@ -626,6 +651,7 @@ function renderSprintTimeline(){
   const rows=sprintEditMode?adjustedSprintRows():sprintRows;
   const cards=rows.map((s,index)=>{
     const badge={past:'Anterior',current:'Sprint atual',future:'Próxima'}[s.position],expanded=!sprintEditMode&&s.position==='current';
+    const newlyCreated=!sprintEditMode&&newSprintCreated&&(String(s.id)===String(newSprintCreated.id)||s.path===newSprintCreated.path);
     const editable=sprintEditMode&&s.position!=='past'&&s.finish;
     const start=sprintEditMode?s.editStart:s.start,finish=sprintEditMode?s.editFinish:s.finish;
     const startHtml=sprintEditMode&&start!==s.start?`<span class="sprint-date-change"><del>${esc(formatSprintDate(s.start))}</del><strong>${esc(formatSprintDate(start))}</strong></span>`:`<time datetime="${esc(start)}">${esc(formatSprintDate(start))}</time>`;
@@ -639,17 +665,51 @@ function renderSprintTimeline(){
       else if(saveState==='error')footer='<div class="sprint-edit-result error">Não foi salva</div>';
       else if(editable){const baseDuration=dayDistance(s.start,s.finish),delta=sprintEditDeltas[index]||0,change=delta?` (${delta>0?'+':''}${delta} dias)`:'';footer=`<div class="sprint-edit-controls"><button type="button" data-date-adjust="-1" data-sprint-index="${index}" aria-label="Diminuir duração de ${esc(s.name)}" ${baseDuration+delta<=1||sprintSaving?'disabled':''}>−</button><strong>${duration}${change}</strong><button type="button" data-date-adjust="1" data-sprint-index="${index}" aria-label="Aumentar duração de ${esc(s.name)}" ${sprintSaving?'disabled':''}>+</button></div>`}
       else footer=`<div class="sprint-edit-result">${s.position==='past'?'Encerrada · não editável':'Sem datas · não editável'}</div>`;
-    }else footer=`${s.position==='current'?'<p class="current-hint">Você está nesta Sprint</p>':''}<button class="capacity-toggle" type="button" data-iteration-id="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="capacity-${esc(s.id)}">${expanded?'Ocultar capacidade e dias de folga':'Ver capacidade e dias de folga'}</button><div id="capacity-${esc(s.id)}" class="capacity-panel ${expanded?'':'hidden'}" ${expanded?'':'hidden'} role="region" aria-label="Capacidade e dias de folga de ${esc(s.name)}"></div>`;
-    return `<article class="sprint-card ${esc(s.position)} ${sprintEditMode?'editing':''}" role="listitem" aria-label="${esc(s.name)}, ${badge}"><div class="sprint-card-content"><span class="sprint-badge ${esc(s.position)}">${badge}</span><h3>${esc(s.name)}</h3><p class="sprint-dates">${startHtml}<span>até</span>${finishHtml}</p>${sprintEditMode?`<p class="sprint-duration">${duration}</p>`:''}${footer}</div></article>`;
+    }else if(newlyCreated)footer='<div class="sprint-edit-result success">✓ Sprint criada</div>';
+    else footer=`${s.position==='current'?'<p class="current-hint">Você está nesta Sprint</p>':''}<button class="capacity-toggle" type="button" data-iteration-id="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="capacity-${esc(s.id)}">${expanded?'Ocultar capacidade e dias de folga':'Ver capacidade e dias de folga'}</button><div id="capacity-${esc(s.id)}" class="capacity-panel ${expanded?'':'hidden'}" ${expanded?'':'hidden'} role="region" aria-label="Capacidade e dias de folga de ${esc(s.name)}"></div>`;
+    return `<article class="sprint-card ${esc(s.position)} ${sprintEditMode?'editing':''} ${newlyCreated?'new-sprint-success':''}" role="listitem" aria-label="${esc(s.name)}, ${newlyCreated?'Sprint criada':badge}"><div class="sprint-card-content"><span class="sprint-badge ${esc(s.position)}">${badge}</span><h3>${esc(s.name)}</h3><p class="sprint-dates">${startHtml}<span>até</span>${finishHtml}</p>${sprintEditMode?`<p class="sprint-duration">${duration}</p>`:''}${footer}</div></article>`;
   }).join('');
-  $('sprints-timeline').innerHTML=cards||'<div class="sprint-timeline-empty" role="listitem">Nenhuma iteração encontrada.</div>';
-  $('refresh-sprints').disabled=sprintEditMode||sprintSaving;
-  $('load-newer-sprints').disabled=sprintEditMode||sprintSaving||!hasNewerSprints;
+  let timelineCards=cards||'<div class="sprint-timeline-empty" role="listitem">Nenhuma iteração encontrada.</div>';
+  if(!sprintEditMode){
+    if(['draft','creating','partial'].includes(newSprintState))timelineCards+=renderNewSprintCards();
+    else if(!hasNewerSprints&&!newSprintPartial)timelineCards+=renderNewSprintLauncher();
+  }
+  $('sprints-timeline').innerHTML=timelineCards;
+  $('refresh-sprints').disabled=sprintEditMode||sprintSaving||newSprintState!=='closed'||newSprintPartial;
+  $('load-newer-sprints').disabled=sprintEditMode||sprintSaving||newSprintState!=='closed'||newSprintPartial||!hasNewerSprints;
   $('edit-sprint-dates').hidden=sprintEditMode;
   $('sprint-edit-banner').hidden=!sprintEditMode;
+  if(!sprintEditMode&&newSprintState==='closed'&&hasNewerSprints)$('sprints-helper').textContent='Carregue todas as próximas Sprints para adicionar uma nova ao fim da linha do tempo.';
+  else if(!sprintEditMode&&newSprintState==='closed')$('sprints-helper').textContent='A nova Sprint será adicionada depois da última iteração da equipe.';
   if(sprintEditMode)updateSprintEditSummary();
   if(!sprintEditMode)document.querySelectorAll('.capacity-toggle[aria-expanded="true"]').forEach(button=>loadSprintCapacity(button.dataset.iterationId));
 }
+function easterSunday(year){const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),month=Math.floor((h+l-7*m+114)/31),day=((h+l-7*m+114)%31)+1;return `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`}
+function dateEvents(year){const fixed=[['01-01','Ano Novo'],['04-21','Tiradentes'],['05-01','Dia do Trabalho'],['09-07','Independência'],['10-12','Nossa Senhora Aparecida'],['11-02','Finados'],['11-15','Proclamação da República'],['11-20','Consciência Negra'],['12-25','Natal']].map(([monthDay,name])=>({date:`${year}-${monthDay}`,name}));const easter=easterSunday(year),offset=(days)=>shiftIsoDate(easter,days);return [...fixed,{date:offset(-48),name:'Carnaval'},{date:offset(-47),name:'Carnaval'},{date:offset(-2),name:'Sexta-feira Santa'},{date:offset(60),name:'Corpus Christi'}]}
+function isBusinessDay(value){const date=new Date(`${value}T00:00:00Z`),weekday=date.getUTCDay();return weekday!==0&&weekday!==6&&!dateEvents(date.getUTCFullYear()).some(event=>event.date===value)}
+function nextBusinessDay(after){let candidate=shiftIsoDate(after,1),attempts=0;while(!isBusinessDay(candidate)&&attempts<370){candidate=shiftIsoDate(candidate,1);attempts++}return candidate}
+function addOneMonthMinusOneDay(value){const start=new Date(`${value}T00:00:00Z`),day=start.getUTCDate();start.setUTCDate(1);start.setUTCMonth(start.getUTCMonth()+1);const lastDay=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate();start.setUTCDate(Math.min(day,lastDay));start.setUTCDate(start.getUTCDate()-1);return start.toISOString().slice(0,10)}
+function sprintNameForDate(value){const date=new Date(`${value}T00:00:00Z`),month=new Intl.DateTimeFormat('pt-BR',{month:'long',timeZone:'UTC'}).format(date),title=month.charAt(0).toLocaleUpperCase('pt-BR')+month.slice(1);return `${String(date.getUTCFullYear()).slice(-2)} - ${title}`}
+function shortSprintDate(value){return new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(new Date(`${value}T00:00:00Z`))}
+function newSprintWarnings(){if(!newSprintDraft?.start||!newSprintDraft.finish)return[];const warnings=[],finishDay=new Date(`${newSprintDraft.finish}T00:00:00Z`).getUTCDay();if(finishDay===0||finishDay===6)warnings.push(`O fim cai num ${new Intl.DateTimeFormat('pt-BR',{weekday:'long',timeZone:'UTC'}).format(new Date(`${newSprintDraft.finish}T00:00:00Z`))}.`);const from=Date.parse(`${newSprintDraft.start}T00:00:00Z`),to=Date.parse(`${newSprintDraft.finish}T00:00:00Z`),carnival=[];for(let year=Number(newSprintDraft.start.slice(0,4));year<=Number(newSprintDraft.finish.slice(0,4));year++)for(const event of dateEvents(year).filter(item=>item.name==='Carnaval')){const time=Date.parse(`${event.date}T00:00:00Z`);if(time>=from&&time<=to)carnival.push(event.date)}if(carnival.length)warnings.push(`Carnaval em ${carnival.map(shortSprintDate).join(' e ')}.`);return warnings}
+function defaultNewSprintDraft(){const last=sprintRows[sprintRows.length-1];if(!last?.finish)return null;const start=nextBusinessDay(last.finish),finish=addOneMonthMinusOneDay(start);return {name:sprintNameForDate(finish),start,finish}}
+function newSprintValidationMessage(){if(!newSprintDraft)return 'A última Sprint precisa ter uma data de término para calcular o início da nova.';if(!newSprintDraft.name.trim())return 'Informe o nome da Sprint.';if(!newSprintDraft.start||!newSprintDraft.finish)return 'Informe as datas de início e fim.';if(newSprintDraft.start>newSprintDraft.finish)return 'O início deve ser anterior ou igual ao fim.';const last=sprintRows[sprintRows.length-1];if(last?.finish&&newSprintDraft.start<=last.finish)return 'O início deve ser posterior ao fim da última Sprint.';return ''}
+function renderNewSprintLauncher(){const draft=defaultNewSprintDraft();const startLabel=draft?formatSprintDate(draft.start):'Defina o término da última Sprint';return `<article class="sprint-card new-sprint-card" role="listitem" aria-label="Adicionar nova Sprint"><div class="new-sprint-launch"><button type="button" data-new-sprint-action="start" aria-label="Nova Sprint"><span class="new-sprint-plus" aria-hidden="true">+</span>Nova Sprint</button><small>Começa em ${esc(startLabel)}</small></div></article>`}
+function renderNewSprintCards(){
+  const draft=newSprintDraft||defaultNewSprintDraft(),disabled=newSprintState==='creating'||newSprintPartial,validation=newSprintValidationMessage(),warnings=newSprintWarnings(),duration=draft?.start&&draft?.finish?`${dayDistance(draft.start,draft.finish)} dias`:'Informe as duas datas.';
+  const error=newSprintError||validation;
+  const formCard=`<article class="sprint-card new-sprint-card new-sprint-draft" role="listitem" aria-label="Rascunho de nova Sprint"><div class="sprint-card-content"><span class="sprint-badge">Rascunho</span>${draft?`<form class="new-sprint-form" data-new-sprint-form novalidate><label for="new-sprint-name">Nome<input id="new-sprint-name" name="name" maxlength="255" value="${esc(draft.name)}" ${disabled?'disabled':''} required></label><label for="new-sprint-start">Início (1º dia útil)<input id="new-sprint-start" name="start" type="date" value="${esc(draft.start)}" min="${esc(nextBusinessDay(sprintRows.at(-1)?.finish||draft.start))}" ${disabled?'disabled':''} required></label><label for="new-sprint-finish">Fim (1 mês)<input id="new-sprint-finish" name="finish" type="date" value="${esc(draft.finish)}" min="${esc(draft.start)}" ${disabled?'disabled':''} required></label><p class="new-sprint-duration">${duration}</p>${warnings.map(warning=>`<p class="new-sprint-warning" role="note">${esc(warning)}</p>`).join('')}${error?`<p class="new-sprint-${newSprintError?'error':'warning'}" ${newSprintError?'role="alert"':'role="status"'}>${esc(error)}</p>`:''}<div class="new-sprint-form-actions"><button class="secondary" type="button" data-new-sprint-action="cancel" ${newSprintState==='creating'?'disabled':''}>${newSprintPartial?'Fechar':'Cancelar'}</button><button class="primary" type="submit" ${newSprintState==='creating'||(!newSprintPartial&&Boolean(validation))?'disabled':''}>${newSprintState==='creating'?'<span class="spinner" aria-hidden="true" style="display:inline-block;vertical-align:middle;margin-right:5px"></span>Criando…':newSprintPartial?'Tentar novamente':'Criar Sprint'}</button></div></form>`:`<p class="new-sprint-error" role="alert">${esc(newSprintValidationMessage())}</p><div class="new-sprint-form-actions"><button class="secondary" type="button" data-new-sprint-action="cancel">Fechar</button></div>`}</div></article>`;
+  const progressCard=newSprintState==='creating'&&draft?`<article class="sprint-card new-sprint-card new-sprint-progress" role="listitem" aria-label="Criando nova Sprint"><div class="sprint-card-content"><span class="sprint-badge">Nova</span><h3>${esc(draft.name)}</h3><p class="sprint-dates"><time datetime="${esc(draft.start)}">${esc(formatSprintDate(draft.start))}</time><span>até</span><time datetime="${esc(draft.finish)}">${esc(formatSprintDate(draft.finish))}</time></p><p class="sprint-duration">${duration}</p><div class="sprint-edit-result"><span class="spinner" aria-hidden="true"></span><span>Criando Sprint...</span></div></div></article>`:'';
+  return formCard+progressCard;
+}
+function openNewSprintDraft(){newSprintDraft=defaultNewSprintDraft();newSprintAutoName=true;newSprintError='';newSprintPartial=false;newSprintState='draft';renderSprintTimeline();$('new-sprint-name')?.focus()}
+function closeNewSprintDraft(){if(newSprintState==='creating')return;newSprintState='closed';newSprintDraft=null;if(!newSprintPartial)newSprintError='';renderSprintTimeline()}
+function updateNewSprintDate(field,value){if(!newSprintDraft)return;newSprintDraft[field]=value;if(field==='start'&&value)newSprintDraft.finish=addOneMonthMinusOneDay(value);if(newSprintAutoName&&newSprintDraft.finish)newSprintDraft.name=sprintNameForDate(newSprintDraft.finish);newSprintError='';renderSprintTimeline();$(`new-sprint-${field}`)?.focus()}
+async function createNewSprint(){if(!newSprintDraft||newSprintState==='creating')return;const validation=newSprintValidationMessage();if(validation){newSprintError=validation;renderSprintTimeline();return}newSprintState='creating';newSprintError='';renderSprintTimeline();try{const result=await api('/api/sprints/create',{...config(),name:newSprintDraft.name.trim(),start:newSprintDraft.start,finish:newSprintDraft.finish});newSprintCreated=result.sprint;newSprintState='closed';newSprintDraft=null;newSprintPartial=false;sprintNewer=-1;await loadSprints(sprintOlder,-1);setStatus($('sprints-status'),`Sprint “${newSprintCreated.name}” criada e adicionada à equipe.`,'ok')}catch(error){newSprintError=error.message;newSprintPartial=/existe no projeto.*não foi adicionada à equipe|existe no projeto.*não retornou o identificador/i.test(error.message);newSprintState=newSprintPartial?'partial':'draft';renderSprintTimeline();setStatus($('sprints-status'),error.message,'error')}}
+document.querySelector('#sprints-timeline').addEventListener('click',event=>{const button=event.target.closest('[data-new-sprint-action]');if(!button)return;if(button.dataset.newSprintAction==='start')openNewSprintDraft();if(button.dataset.newSprintAction==='cancel')closeNewSprintDraft()});
+document.querySelector('#sprints-timeline').addEventListener('input',event=>{if(event.target.id==='new-sprint-name'&&newSprintDraft){newSprintDraft.name=event.target.value;newSprintAutoName=false;newSprintError='';const submit=event.target.form.querySelector('[type="submit"]');if(submit)submit.disabled=Boolean(newSprintValidationMessage())}});
+document.querySelector('#sprints-timeline').addEventListener('change',event=>{if(event.target.id==='new-sprint-start'||event.target.id==='new-sprint-finish')updateNewSprintDate(event.target.id==='new-sprint-start'?'start':'finish',event.target.value)});
+document.querySelector('#sprints-timeline').addEventListener('submit',event=>{if(!event.target.matches('[data-new-sprint-form]'))return;event.preventDefault();createNewSprint()});
 function changedSprintRows(){return adjustedSprintRows().filter(s=>s.changed)}
 function updateSprintEditSummary(message){
   const changed=changedSprintRows();

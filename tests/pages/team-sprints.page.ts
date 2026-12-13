@@ -31,4 +31,13 @@ export class TeamSprintsPage {
     await this.page.getByRole('button', { name: 'Cancelar', exact: true }).click();
     await expect(this.page.getByRole('button', { name: 'Editar datas' })).toBeVisible();
   }
+
+  async openNewSprintDraft(): Promise<void> {
+    const loadAll = this.page.getByRole('button', { name: 'Carregar todas as próximas' });
+    if (await loadAll.isEnabled()) {
+      await loadAll.click();
+      await expect(loadAll).toBeDisabled({ timeout: 120_000 });
+    }
+    await this.page.getByRole('button', { name: 'Nova Sprint' }).click();
+  }
 }

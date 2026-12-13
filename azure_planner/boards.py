@@ -143,6 +143,10 @@ def sprint_window(config, older=3, newer=3):
 
 def update_sprint_dates(config, iteration_id, start_value, finish_value):
     """Update dates only for an iteration assigned to the configured team."""
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(start_value or "")) or not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}", str(finish_value or "")
+    ):
+        raise AppError("Informe datas válidas no formato AAAA-MM-DD.")
     try:
         start = date.fromisoformat(str(start_value))
         finish = date.fromisoformat(str(finish_value))
@@ -163,6 +167,110 @@ def update_sprint_dates(config, iteration_id, start_value, finish_value):
         "--finish-date", finish.isoformat(),
         *context_args(config),
     ])
+
+
+def _find_iteration_by_path(raw, target_path):
+    if isinstance(raw, list):
+        nodes = raw
+    elif isinstance(raw, dict):
+        value = raw.get("value")
+        nodes = value if isinstance(value, list) else [raw]
+    else:
+        nodes = []
+    target = target_path.casefold()
+    for node in nodes:
+        if not isinstance(node, dict):
+            continue
+        if str(node.get("path") or "").casefold() == target:
+            return node
+        child = _find_iteration_by_path(node.get("children"), target_path)
+        if child:
+            return child
+    return None
+
+
+def create_sprint(config, name_value, start_value, finish_value):
+    """Create a project iteration after the team's latest scheduled sprint."""
+    name = str(name_value or "").strip()
+    if not name or len(name) > 255 or any(ord(char) < 32 for char in name) or "\\" in name or "/" in name:
+        raise AppError("Informe um nome de Sprint válido, com até 255 caracteres e sem barras.")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(start_value or "")) or not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}", str(finish_value or "")
+    ):
+        raise AppError("Informe datas válidas no formato AAAA-MM-DD.")
+    try:
+        start = date.fromisoformat(str(start_value))
+        finish = date.fromisoformat(str(finish_value))
+    except (TypeError, ValueError) as exc:
+        raise AppError("Informe datas válidas no formato AAAA-MM-DD.") from exc
+    if start > finish:
+        raise AppError("A data de início deve ser anterior ou igual à data de término.")
+
+    iterations, _ = team_iterations(config)
+    latest = iterations[-1]
+    if latest.get("finish") is None:
+        raise AppError("A última Sprint da equipe não tem data de término. Defina a data antes de criar outra Sprint.")
+    parent_path = latest["path"].rsplit("\\", 1)[0]
+    if not parent_path:
+        raise AppError("Não foi possível identificar o agrupamento da última Sprint.")
+    new_path = f"{parent_path}\\{name}"
+    existing_team_sprint = next((item for item in iterations if item["path"].casefold() == new_path.casefold()), None)
+    if existing_team_sprint:
+        if existing_team_sprint["start"] == start and existing_team_sprint["finish"] == finish:
+            return {
+                "id": str(existing_team_sprint.get("id") or ""),
+                "name": existing_team_sprint.get("name") or name,
+                "path": new_path,
+                "start": start.isoformat(),
+                "finish": finish.isoformat(),
+            }
+        raise AppError("Já existe uma Sprint com esse nome e datas diferentes no agrupamento da equipe.")
+    if start <= latest["finish"]:
+        raise AppError("A nova Sprint deve começar depois do término da última Sprint da equipe.")
+
+    existing = _find_iteration_by_path(run_az([
+        "boards", "iteration", "project", "list",
+        "--path", parent_path,
+        "--depth", "1",
+        *context_args(config),
+    ]), new_path)
+    if existing:
+        attributes = existing.get("attributes") if isinstance(existing.get("attributes"), dict) else {}
+        existing_start = parse_day(attributes.get("startDate") or existing.get("startDate"))
+        existing_finish = parse_day(attributes.get("finishDate") or existing.get("finishDate"))
+        if existing_start != start or existing_finish != finish:
+            raise AppError("Já existe uma iteração com esse nome e datas diferentes no projeto.")
+        identifier = existing.get("identifier")
+    else:
+        created = run_az([
+            "boards", "iteration", "project", "create",
+            "--name", name,
+            "--path", parent_path,
+            "--start-date", start.isoformat(),
+            "--finish-date", finish.isoformat(),
+            *context_args(config),
+        ])
+        identifier = created.get("identifier") if isinstance(created, dict) else None
+    if not identifier:
+        raise AppError(f"A Sprint existe no projeto em {new_path}, mas o Azure CLI não retornou o identificador para adicioná-la à equipe.")
+
+    try:
+        run_az([
+            "boards", "iteration", "team", "add",
+            "--id", str(identifier),
+            "--team", config["team"],
+            *context_args(config),
+        ])
+    except AppError as exc:
+        raise AppError(f"A Sprint existe no projeto em {new_path}, mas não foi adicionada à equipe. Detalhe: {exc}") from exc
+
+    return {
+        "id": str(identifier),
+        "name": name,
+        "path": new_path,
+        "start": start.isoformat(),
+        "finish": finish.isoformat(),
+    }
 
 
 def sprint_capacity(config, iteration_id):

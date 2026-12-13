@@ -141,6 +141,30 @@ def sprint_window(config, older=3, newer=3):
     }
 
 
+def update_sprint_dates(config, iteration_id, start_value, finish_value):
+    """Update dates only for an iteration assigned to the configured team."""
+    try:
+        start = date.fromisoformat(str(start_value))
+        finish = date.fromisoformat(str(finish_value))
+    except (TypeError, ValueError) as exc:
+        raise AppError("Informe datas válidas no formato AAAA-MM-DD.") from exc
+    if start > finish:
+        raise AppError("A data de início deve ser anterior ou igual à data de término.")
+
+    iterations, _ = team_iterations(config)
+    sprint = next((item for item in iterations if str(item.get("id") or "") == str(iteration_id)), None)
+    if sprint is None:
+        raise AppError("A Sprint informada não pertence à equipe configurada.")
+
+    return run_az([
+        "boards", "iteration", "project", "update",
+        "--path", sprint["path"],
+        "--start-date", start.isoformat(),
+        "--finish-date", finish.isoformat(),
+        *context_args(config),
+    ])
+
+
 def sprint_capacity(config, iteration_id):
     if not re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", str(iteration_id or "")):
         raise AppError("Identificador de Sprint inválido.")

@@ -17,7 +17,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .boards import (
     connection_status, create_sprint_duplicates, duplicate_iterations,
-    duplicate_sprint_items, sprint_capacity, sprint_window,
+    duplicate_sprint_items, sprint_capacity, sprint_window, update_sprint_dates,
 )
 from .commands import (
     COMMAND_LOG, COMMAND_LOG_LOCK, az_available, close_persistent_log, command_finished,
@@ -126,6 +126,15 @@ class Handler(BaseHTTPRequestHandler):
                 older = int(data.get("older", 3))
                 newer = int(data.get("newer", 3))
                 self.send_json(sprint_window(config, older, newer))
+            elif path == "/api/sprint-dates":
+                config = save_config(data)
+                result = update_sprint_dates(
+                    config,
+                    data.get("iteration_id"),
+                    data.get("start"),
+                    data.get("finish"),
+                )
+                self.send_json({"iteration": result})
             elif path == "/api/sprint-capacity":
                 config = save_config(data)
                 self.send_json(sprint_capacity(config, data.get("iteration_id")))

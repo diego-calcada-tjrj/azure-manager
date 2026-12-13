@@ -16,9 +16,19 @@ export class TeamSprintsPage {
   }
 
   async expectCurrentSprint(): Promise<Locator> {
-    const currentSprint = this.cards.filter({ has: this.page.getByText('Você está nesta Sprint') });
+    const currentSprint = this.timeline.locator('.sprint-card.current');
     await expect(currentSprint).toHaveCount(1);
     await expect(currentSprint.locator('time').first()).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/);
     return currentSprint;
+  }
+
+  async enterDateEditMode(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Editar datas' }).click();
+    await expect(this.page.getByRole('status').filter({ hasText: 'Modo de edição de datas de Sprints' })).toBeVisible();
+  }
+
+  async cancelDateEditMode(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await expect(this.page.getByRole('button', { name: 'Editar datas' })).toBeVisible();
   }
 }

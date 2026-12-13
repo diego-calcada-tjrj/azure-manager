@@ -171,6 +171,26 @@
     .current-hint { margin: 7px 0 0; color: #145c91; font-size: 11px; font-weight: 650; }
     .timeline-helper { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
     .sprint-timeline-empty { padding: 22px; color: var(--muted); text-align: center; }
+    .sprint-edit-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 3px; padding: 11px 14px; border: 1px solid #f0b84e; border-radius: 8px; background: #fff8e9; color: #77440a; }
+    .sprint-edit-banner[hidden] { display: none; }
+    .sprint-edit-copy { min-width: 0; }
+    .sprint-edit-copy strong { display: block; color: #173b5c; font-size: 14px; }
+    .sprint-edit-copy span { font-size: 12px; }
+    .sprint-edit-actions { display: flex; flex: none; align-items: center; gap: 8px; }
+    .sprint-card.editing .sprint-card-content { display: flex; flex-direction: column; min-height: 300px; }
+    .sprint-card.editing.current .sprint-card-content { border-color: #3598dc; }
+    .sprint-card.editing .sprint-dates { gap: 5px; }
+    .sprint-date-change { display: grid; gap: 2px; padding: 5px 8px; border: 1px dashed #bd720f; border-radius: 6px; background: #fff3d9; color: #784307; }
+    .sprint-date-change del { color: #9d7542; font-size: 11px; }
+    .sprint-date-change strong { font-weight: 700; }
+    .sprint-edit-controls, .sprint-edit-result { display: flex; align-items: center; justify-content: space-between; gap: 9px; min-height: 36px; margin-top: auto; padding-top: 12px; }
+    .sprint-edit-controls strong { color: var(--navy); font-size: 12px; text-align: center; }
+    .sprint-edit-controls button { min-width: 38px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--blue); background: var(--surface); color: var(--blue); font-size: 16px; }
+    .sprint-edit-controls button:disabled { opacity: .45; }
+    .sprint-edit-result { justify-content: center; color: var(--muted); font-size: 12px; }
+    .sprint-edit-result.success { color: #176643; font-weight: 650; }
+    .sprint-edit-result.error { color: var(--red); font-weight: 650; }
+    .sprint-edit-result .spinner { width: 21px; height: 21px; }
     .capacity-toggle { margin-top: 10px; padding: 6px 7px; background: transparent; color: var(--blue); font-size: 11px; text-align: left; }
     .capacity-toggle:hover { background: var(--blue-pale); }
     .capacity-panel { margin-top: 8px; padding-top: 9px; border-top: 1px solid #dce8f2; }
@@ -250,6 +270,13 @@
     :root[data-theme="dark"] .sprint-badge.future { background: #1c4032; color: #9fe0bb; }
     :root[data-theme="dark"] .sprint-dates { color: #bfd0de; }
     :root[data-theme="dark"] .current-hint { color: #a8ddfb; }
+    :root[data-theme="dark"] .sprint-edit-banner { border-color: #8a6529; background: #30291b; color: #f3c982; }
+    :root[data-theme="dark"] .sprint-edit-copy strong { color: #d9e8f3; }
+    :root[data-theme="dark"] .sprint-date-change { border-color: #9b6d27; background: #382b17; color: #f4ce8c; }
+    :root[data-theme="dark"] .sprint-date-change del { color: #bd9a65; }
+    :root[data-theme="dark"] .sprint-edit-controls strong { color: #d9e8f3; }
+    :root[data-theme="dark"] .sprint-edit-controls button { border-color: #3989bd; background: #172f43; color: #9bd8ff; }
+    :root[data-theme="dark"] .sprint-edit-result.success { color: #91dcb5; }
     :root[data-theme="dark"] .capacity-toggle { color: #83c8f1; }
     :root[data-theme="dark"] .capacity-toggle:hover { background: #1b3c56; }
     :root[data-theme="dark"] .capacity-panel { border-top-color: #30475b; }
@@ -286,6 +313,9 @@
       .sprint-timeline::before { right: 110px; left: 110px; }
       .timeline-scroll { margin: 0 -5px; }
       .sprint-count { width: 100%; margin: 0; }
+      .sprint-edit-banner { align-items: flex-start; flex-direction: column; }
+      .sprint-edit-actions { width: 100%; justify-content: flex-end; }
+      .sprint-card.editing { flex-basis: 245px; }
       .command-head { gap: 6px; height: 34px; padding: 0 8px; }
       .command-toggle { min-width: 78px; padding: 4px 6px; }
       .command-clear { padding: 4px 5px; }
@@ -319,10 +349,14 @@
     <section id="page-sprints" class="page">
       <div class="page-heading"><h1>Sprints do time</h1><p>Consulte o calendário de iterações da equipe no Azure Boards.</p></div>
       <div class="card">
-        <div class="heading-actions" style="margin:0 0 14px"><button id="refresh-sprints" class="secondary" type="button">Atualizar iterações</button><span id="sprints-status" class="status" role="status" aria-live="polite"></span><span id="sprints-count" class="status sprint-count"></span></div>
+        <div id="sprint-edit-banner" class="sprint-edit-banner" role="status" aria-live="polite" hidden>
+          <div class="sprint-edit-copy"><strong>Modo de edição de datas de Sprints</strong><span id="sprint-edit-summary">Ajuste as durações. As alterações ainda não foram salvas.</span></div>
+          <div class="sprint-edit-actions"><button id="cancel-sprint-edits" class="secondary" type="button">Cancelar</button><button id="confirm-sprint-edits" class="primary" type="button" disabled>Confirmar alterações</button></div>
+        </div>
+        <div class="heading-actions" style="margin:0 0 14px"><button id="edit-sprint-dates" class="secondary" type="button">Editar datas</button><button id="refresh-sprints" class="secondary" type="button">Atualizar iterações</button><span id="sprints-status" class="status" role="status" aria-live="polite"></span><span id="sprints-count" class="status sprint-count"></span></div>
         <div id="sprints-loading" class="loading" role="status"><span class="spinner" aria-hidden="true"></span><span>Carregando iterações do Azure Boards…</span></div>
         <div id="sprints-table" class="timeline-scroll" role="region" aria-label="Linha do tempo de Sprints; use as setas esquerda e direita para navegar" tabindex="0" aria-busy="true"><div id="sprints-timeline" class="sprint-timeline" role="list" aria-label="Sprints em ordem cronológica"></div></div>
-        <p class="timeline-helper">As Sprints estão em ordem cronológica. Role para a esquerda para carregar anteriores; use o botão para carregar todas as próximas.</p>
+        <p id="sprints-helper" class="timeline-helper">As Sprints estão em ordem cronológica. Role para a esquerda para carregar anteriores; use o botão para carregar todas as próximas.</p>
         <div class="load-more"><button id="load-newer-sprints" class="secondary" type="button" disabled>Carregar todas as próximas</button></div>
       </div>
     </section>
@@ -379,7 +413,7 @@
   <div id="command-body" class="command-body" hidden><div id="command-content" class="command-empty">Aguardando comandos…</div></div>
 </section>
 <script>
-const $=id=>document.getElementById(id);const fields=['organization','project','team','area'];const TASK_TYPE='Task';let loginPending=false,loginStartedInThisPage=false,authResultHandled=false,connectionRequest=0,connectionTimer=null,sprintsLoaded=false,sprintOlder=3,sprintNewer=3,sprintsLoading=false,hasOlderSprints=true,hasNewerSprints=true,olderLoadGestureActive=false,olderGestureTimer=null,lastTimelineScrollLeft=0;
+const $=id=>document.getElementById(id);const fields=['organization','project','team','area'];const TASK_TYPE='Task';let loginPending=false,loginStartedInThisPage=false,authResultHandled=false,connectionRequest=0,connectionTimer=null,sprintsLoaded=false,sprintOlder=3,sprintNewer=3,sprintsLoading=false,hasOlderSprints=true,hasNewerSprints=true,olderLoadGestureActive=false,olderGestureTimer=null,lastTimelineScrollLeft=0,sprintRows=[],sprintEditMode=false,sprintEditDeltas=[],sprintSaving=false,sprintSaveStates=new Map();
 $('dark-theme').checked=document.documentElement.dataset.theme==='dark';
 $('dark-theme').addEventListener('change',event=>{
   const theme=event.target.checked?'dark':'light';
@@ -564,18 +598,15 @@ $('save-settings').onclick=async()=>{if(!validLogSettings())return;try{const j=a
 $('login').onclick=()=>startLogin();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkConnection()});
 async function loadSprints(older=sprintOlder,newer=sprintNewer){
-  if(sprintsLoading)return;
+  if(sprintsLoading||sprintSaving)return;
   const timeline=$('sprints-table'),oldCount=timeline.querySelectorAll('.sprint-card').length,oldScrollLeft=timeline.scrollLeft,previousOlder=sprintOlder,initialLoad=!sprintsLoaded,loadingOlder=sprintsLoaded&&older>previousOlder;
-  sprintsLoading=true;$('sprints-loading').classList.remove('hidden');timeline.setAttribute('aria-busy','true');$('load-newer-sprints').disabled=true;$('refresh-sprints').disabled=true;
+  sprintsLoading=true;$('sprints-loading').classList.remove('hidden');timeline.setAttribute('aria-busy','true');$('load-newer-sprints').disabled=true;$('refresh-sprints').disabled=true;$('edit-sprint-dates').disabled=true;
   setStatus($('sprints-status'),loadingOlder?'Carregando Sprints anteriores…':'Consultando iterações…');
   try{
     const j=await api('/api/sprints',{...config(),older,newer});
     sprintOlder=older;sprintNewer=newer;sprintsLoaded=true;hasOlderSprints=j.has_older;hasNewerSprints=j.has_newer;
-    const cards=j.sprints.map(s=>{
-      const badge={past:'Anterior',current:'Sprint atual',future:'Próxima'}[s.position],start=new Date(`${s.start}T00:00:00Z`),finish=s.finish?new Date(`${s.finish}T00:00:00Z`):null,duration=finish?`${Math.floor((finish-start)/86_400_000)+1} dias`:'Duração não informada',expanded=s.position==='current';
-      return `<article class="sprint-card ${esc(s.position)}" role="listitem" aria-label="${esc(s.name)}, ${badge}"><div class="sprint-card-content"><span class="sprint-badge ${esc(s.position)}">${badge}</span><h3>${esc(s.name)}</h3><p class="sprint-dates"><time datetime="${esc(s.start)}">${esc(formatSprintDate(s.start))}</time><span>até</span><time${s.finish?` datetime="${esc(s.finish)}"`:''}>${esc(formatSprintDate(s.finish))}</time></p><p class="sprint-duration">${duration}</p>${expanded?'<p class="current-hint">Você está nesta Sprint</p>':''}<button class="capacity-toggle" type="button" data-iteration-id="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="capacity-${esc(s.id)}">${expanded?'Ocultar capacidade e dias de folga':'Ver capacidade e dias de folga'}</button><div id="capacity-${esc(s.id)}" class="capacity-panel ${expanded?'':'hidden'}" ${expanded?'':'hidden'} role="region" aria-label="Capacidade e dias de folga de ${esc(s.name)}"></div></div></article>`
-    }).join('');
-    $('sprints-timeline').innerHTML=cards||'<div class="sprint-timeline-empty" role="listitem">Nenhuma iteração encontrada.</div>';
+    sprintRows=j.sprints;
+    if(!sprintEditMode)renderSprintTimeline();
     $('sprints-count').textContent=`${j.sprints.length} de ${j.total} sprints`;setStatus($('sprints-status'),'Iterações carregadas.','ok');
     if(loadingOlder){
       const addedCount=Math.max(0,j.sprints.length-oldCount),firstCard=timeline.querySelector('.sprint-card'),cardWidth=firstCard?firstCard.getBoundingClientRect().width:250;
@@ -584,10 +615,69 @@ async function loadSprints(older=sprintOlder,newer=sprintNewer){
       const currentCard=timeline.querySelector('.sprint-card.current');
       if(currentCard){timeline.scrollLeft=Math.max(0,currentCard.offsetLeft-timeline.clientWidth*.44);lastTimelineScrollLeft=timeline.scrollLeft}
     }
-    document.querySelectorAll('.capacity-toggle[aria-expanded="true"]').forEach(button=>loadSprintCapacity(button.dataset.iterationId));
+    if(!sprintEditMode)document.querySelectorAll('.capacity-toggle[aria-expanded="true"]').forEach(button=>loadSprintCapacity(button.dataset.iterationId));
   }catch(e){setStatus($('sprints-status'),e.message,'error')}
-  finally{sprintsLoading=false;$('sprints-loading').classList.add('hidden');timeline.setAttribute('aria-busy','false');$('load-newer-sprints').disabled=!hasNewerSprints;$('refresh-sprints').disabled=false}
+  finally{sprintsLoading=false;$('sprints-loading').classList.add('hidden');timeline.setAttribute('aria-busy','false');$('load-newer-sprints').disabled=!hasNewerSprints;$('refresh-sprints').disabled=sprintEditMode;$('edit-sprint-dates').disabled=false}
 }
+function shiftIsoDate(value,days){const date=new Date(`${value}T00:00:00Z`);date.setUTCDate(date.getUTCDate()+days);return date.toISOString().slice(0,10)}
+function dayDistance(start,finish){return Math.round((Date.parse(`${finish}T00:00:00Z`)-Date.parse(`${start}T00:00:00Z`))/86_400_000)+1}
+function adjustedSprintRows(){let cumulative=0;return sprintRows.map((s,index)=>{const start=shiftIsoDate(s.start,cumulative),finish=s.finish?shiftIsoDate(s.finish,cumulative+(sprintEditDeltas[index]||0)):null;cumulative+=sprintEditDeltas[index]||0;return {...s,editStart:start,editFinish:finish,duration:finish?dayDistance(start,finish):null,changed:start!==s.start||finish!==s.finish}})}
+function renderSprintTimeline(){
+  const rows=sprintEditMode?adjustedSprintRows():sprintRows;
+  const cards=rows.map((s,index)=>{
+    const badge={past:'Anterior',current:'Sprint atual',future:'Próxima'}[s.position],expanded=!sprintEditMode&&s.position==='current';
+    const editable=sprintEditMode&&s.position!=='past'&&s.finish;
+    const start=sprintEditMode?s.editStart:s.start,finish=sprintEditMode?s.editFinish:s.finish;
+    const startHtml=sprintEditMode&&start!==s.start?`<span class="sprint-date-change"><del>${esc(formatSprintDate(s.start))}</del><strong>${esc(formatSprintDate(start))}</strong></span>`:`<time datetime="${esc(start)}">${esc(formatSprintDate(start))}</time>`;
+    const finishHtml=sprintEditMode&&finish!==s.finish?`<span class="sprint-date-change"><del>${esc(formatSprintDate(s.finish))}</del><strong>${esc(formatSprintDate(finish))}</strong></span>`:`<time${finish?` datetime="${esc(finish)}"`:''}>${esc(formatSprintDate(finish))}</time>`;
+    const duration=finish?`${dayDistance(start,finish)} dias`:'Duração não informada';
+    let footer;
+    if(sprintEditMode){
+      const saveState=sprintSaveStates.get(String(s.id));
+      if(saveState==='saving')footer='<div class="sprint-edit-result"><span class="spinner" aria-hidden="true"></span><span>Atualizando...</span></div>';
+      else if(saveState==='saved')footer='<div class="sprint-edit-result success">✓ Salva</div>';
+      else if(saveState==='error')footer='<div class="sprint-edit-result error">Não foi salva</div>';
+      else if(editable){const baseDuration=dayDistance(s.start,s.finish),delta=sprintEditDeltas[index]||0,change=delta?` (${delta>0?'+':''}${delta} dias)`:'';footer=`<div class="sprint-edit-controls"><button type="button" data-date-adjust="-1" data-sprint-index="${index}" aria-label="Diminuir duração de ${esc(s.name)}" ${baseDuration+delta<=1||sprintSaving?'disabled':''}>−</button><strong>${duration}${change}</strong><button type="button" data-date-adjust="1" data-sprint-index="${index}" aria-label="Aumentar duração de ${esc(s.name)}" ${sprintSaving?'disabled':''}>+</button></div>`}
+      else footer=`<div class="sprint-edit-result">${s.position==='past'?'Encerrada · não editável':'Sem datas · não editável'}</div>`;
+    }else footer=`${s.position==='current'?'<p class="current-hint">Você está nesta Sprint</p>':''}<button class="capacity-toggle" type="button" data-iteration-id="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="capacity-${esc(s.id)}">${expanded?'Ocultar capacidade e dias de folga':'Ver capacidade e dias de folga'}</button><div id="capacity-${esc(s.id)}" class="capacity-panel ${expanded?'':'hidden'}" ${expanded?'':'hidden'} role="region" aria-label="Capacidade e dias de folga de ${esc(s.name)}"></div>`;
+    return `<article class="sprint-card ${esc(s.position)} ${sprintEditMode?'editing':''}" role="listitem" aria-label="${esc(s.name)}, ${badge}"><div class="sprint-card-content"><span class="sprint-badge ${esc(s.position)}">${badge}</span><h3>${esc(s.name)}</h3><p class="sprint-dates">${startHtml}<span>até</span>${finishHtml}</p>${sprintEditMode?`<p class="sprint-duration">${duration}</p>`:''}${footer}</div></article>`;
+  }).join('');
+  $('sprints-timeline').innerHTML=cards||'<div class="sprint-timeline-empty" role="listitem">Nenhuma iteração encontrada.</div>';
+  $('refresh-sprints').disabled=sprintEditMode||sprintSaving;
+  $('load-newer-sprints').disabled=sprintEditMode||sprintSaving||!hasNewerSprints;
+  $('edit-sprint-dates').hidden=sprintEditMode;
+  $('sprint-edit-banner').hidden=!sprintEditMode;
+  if(sprintEditMode)updateSprintEditSummary();
+  if(!sprintEditMode)document.querySelectorAll('.capacity-toggle[aria-expanded="true"]').forEach(button=>loadSprintCapacity(button.dataset.iterationId));
+}
+function changedSprintRows(){return adjustedSprintRows().filter(s=>s.changed)}
+function updateSprintEditSummary(message){
+  const changed=changedSprintRows();
+  $('sprint-edit-summary').textContent=message||(sprintSaving?'Aguarde. As datas estão sendo atualizadas.':`${changed.length} Sprint${changed.length===1?'':'s'} com datas alteradas. ${changed.length?'Nada foi salvo ainda.':'Ajuste as datas antes de confirmar.'}`);
+  const button=$('confirm-sprint-edits');button.disabled=sprintSaving||!changed.length;
+  button.innerHTML=sprintSaving?'<span class="spinner" aria-hidden="true" style="display:inline-block;vertical-align:middle;margin-right:6px"></span>Salvando…':'Confirmar alterações';
+  $('cancel-sprint-edits').disabled=sprintSaving;
+}
+async function enterSprintEditMode(){if(!sprintRows.length||sprintsLoading)return;if(hasNewerSprints){await loadSprints(sprintOlder,-1);if(hasNewerSprints){setStatus($('sprints-status'),'Não foi possível carregar todas as próximas Sprints para preparar a edição.','error');return}}sprintEditMode=true;sprintEditDeltas=sprintRows.map(()=>0);sprintSaveStates=new Map();$('sprints-helper').textContent='Datas tracejadas mostram o valor anterior. Ajustar uma Sprint desloca automaticamente as seguintes. A confirmação altera a iteração do projeto e afeta outras equipes que usam o mesmo caminho.';renderSprintTimeline()}
+function cancelSprintEditMode(){if(sprintSaving)return;sprintEditMode=false;sprintEditDeltas=[];sprintSaveStates=new Map();$('sprints-helper').textContent='As Sprints estão em ordem cronológica. Role para a esquerda para carregar anteriores; use o botão para carregar todas as próximas.';renderSprintTimeline()}
+function adjustSprintDuration(index,delta){if(sprintSaving||!sprintEditMode)return;const row=sprintRows[index];if(!row||row.position==='past'||!row.finish)return;const next=(sprintEditDeltas[index]||0)+delta;if(dayDistance(row.start,row.finish)+next<1)return;sprintEditDeltas[index]=next;renderSprintTimeline()}
+async function saveSprintDateChanges(){
+  const changes=changedSprintRows();if(!changes.length||sprintSaving)return;
+  sprintSaving=true;sprintSaveStates=new Map();let saved=0,failed=null;renderSprintTimeline();
+  for(let index=0;index<changes.length;index++){
+    const sprint=changes[index];sprintSaveStates.set(String(sprint.id),'saving');renderSprintTimeline();updateSprintEditSummary(`Aguarde. Salvando ${index+1} de ${changes.length}…`);
+    try{await api('/api/sprint-dates',{...config(),iteration_id:sprint.id,start:sprint.editStart,finish:sprint.editFinish});sprintSaveStates.set(String(sprint.id),'saved');saved++;renderSprintTimeline()}
+    catch(error){sprintSaveStates.set(String(sprint.id),'error');failed={name:sprint.name,message:error.message};renderSprintTimeline();break}
+  }
+  sprintSaving=false;sprintEditMode=false;sprintEditDeltas=[];sprintSaveStates=new Map();$('sprints-helper').textContent='As Sprints estão em ordem cronológica. Role para a esquerda para carregar anteriores; use o botão para carregar todas as próximas.';
+  await loadSprints();
+  if(failed){const remaining=changes.length-saved-1;setStatus($('sprints-status'),`Falha ao atualizar “${failed.name}”: ${failed.message} ${saved} Sprint${saved===1?' foi':'s foram'} salva${saved===1?'':'s'}${remaining?`; ${remaining} Sprint${remaining===1?' restante':'s restantes'} não foi atualizada`:''}.`,'error')}
+  else setStatus($('sprints-status'),`${saved} Sprint${saved===1?' atualizada':'s atualizadas'} com sucesso.`,'ok');
+}
+$('edit-sprint-dates').addEventListener('click',enterSprintEditMode);
+$('cancel-sprint-edits').addEventListener('click',cancelSprintEditMode);
+$('confirm-sprint-edits').addEventListener('click',saveSprintDateChanges);
+$('sprints-timeline').addEventListener('click',event=>{const button=event.target.closest('[data-date-adjust]');if(button)adjustSprintDuration(Number(button.dataset.sprintIndex),Number(button.dataset.dateAdjust))});
 function beginOlderLoadGesture(){
   if(!olderLoadGestureActive){olderLoadGestureActive=true;if(hasOlderSprints&&!sprintsLoading)loadSprints(sprintOlder+3,sprintNewer)}
   clearTimeout(olderGestureTimer);olderGestureTimer=setTimeout(()=>{olderLoadGestureActive=false},650)

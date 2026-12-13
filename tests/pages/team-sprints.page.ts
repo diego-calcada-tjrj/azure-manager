@@ -19,6 +19,8 @@ export class TeamSprintsPage {
     const currentSprint = this.timeline.locator('.sprint-card.current');
     await expect(currentSprint).toHaveCount(1);
     await expect(currentSprint.locator('time').first()).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/);
+    await expect(this.timeline.locator('.sprint-card.past')).toHaveCount(1);
+    await expect(currentSprint).not.toContainText('Você está nesta Sprint');
     return currentSprint;
   }
 
@@ -33,11 +35,6 @@ export class TeamSprintsPage {
   }
 
   async openNewSprintDraft(): Promise<void> {
-    const loadAll = this.page.getByRole('button', { name: 'Carregar todas as próximas' });
-    if (await loadAll.isEnabled()) {
-      await loadAll.click();
-      await expect(loadAll).toBeDisabled({ timeout: 120_000 });
-    }
     await this.page.getByRole('button', { name: 'Nova Sprint' }).click();
   }
 }

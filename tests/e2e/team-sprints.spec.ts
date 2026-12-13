@@ -1,5 +1,6 @@
 import { test, expect } from '../fixtures/application.fixture.js';
 import { TeamSprintsPage } from '../pages/team-sprints.page.js';
+import { SettingsPage } from '../pages/settings.page.js';
 
 test('exibe Sprint corrente, datas e capacidade consultada', async ({ connectedApp, page }) => {
   const sprints = new TeamSprintsPage(page, connectedApp);
@@ -25,14 +26,53 @@ test('permite pré-visualizar um ajuste de datas e cancelar sem salvar', async (
 });
 
 test('abre e cancela o rascunho de uma nova Sprint sem criar no Azure', async ({ connectedApp, page }) => {
+  const settings = new SettingsPage(page, connectedApp);
+  await settings.open();
+  const duration = await page.getByLabel('Duração padrão da Sprint').inputValue();
   const sprints = new TeamSprintsPage(page, connectedApp);
+  let holidayRequests = 0;
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === '/api/sprints/holidays') holidayRequests++;
+  });
   await sprints.open();
+  const requestsBeforeOpeningDraft = holidayRequests;
+  const launcher = page.getByRole('listitem', { name: 'Adicionar nova Sprint' });
+  const sprintCard = page.locator('.sprint-card').first();
+  const [launcherBox, sprintBox] = await Promise.all([
+    launcher.locator('.new-sprint-launch').boundingBox(),
+    sprintCard.locator('.sprint-card-content').boundingBox(),
+  ]);
+  expect(launcherBox).not.toBeNull();
+  expect(sprintBox).not.toBeNull();
+  expect(Math.abs(launcherBox!.y - sprintBox!.y)).toBeLessThanOrEqual(1);
+
   await sprints.openNewSprintDraft();
+  expect(holidayRequests).toBe(requestsBeforeOpeningDraft);
 
   await expect(page.getByRole('listitem', { name: 'Rascunho de nova Sprint' })).toBeVisible();
   await expect(page.getByLabel('Nome')).not.toHaveValue('');
   await expect(page.getByLabel('Início (1º dia útil)')).not.toHaveValue('');
-  await expect(page.getByLabel('Fim (1 mês)')).not.toHaveValue('');
+  await expect(page.getByLabel('Fim (calculado pela duração padrão)')).not.toHaveValue('');
+
+  const start = await page.getByLabel('Início (1º dia útil)').inputValue();
+  const match = duration.match(/^([1-9]\d*)\s*([dw])$/i);
+  expect(match).not.toBeNull();
+  const finishDate = new Date(`${start}T00:00:00Z`);
+  finishDate.setUTCDate(finishDate.getUTCDate() + Number(match![1]) * (match![2].toLowerCase() === 'w' ? 7 : 1) - 1);
+  if (match![2].toLowerCase() === 'd' && finishDate.getUTCDay() === 6) finishDate.setUTCDate(finishDate.getUTCDate() + 2);
+  else if (match![2].toLowerCase() === 'd' && finishDate.getUTCDay() === 0) finishDate.setUTCDate(finishDate.getUTCDate() + 1);
+  await expect(page.getByLabel('Fim (calculado pela duração padrão)')).toHaveValue(finishDate.toISOString().slice(0, 10));
+  await expect(page.getByRole('heading', { name: 'Days off do time' })).toBeVisible();
+  const manualDate = page.getByLabel('Data do day off');
+  await manualDate.fill(start);
+  await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
+  const displayedManualDate = new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC',
+  }).format(new Date(`${start}T00:00:00Z`));
+  const manualDayRow = page.locator('.manual-day').filter({ hasText: displayedManualDate });
+  await expect(manualDayRow).toBeVisible();
+  await page.getByRole('button', { name: `Remover day off de ${displayedManualDate}` }).click();
+  await expect(manualDayRow).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Nova Sprint' })).toBeVisible();

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
+import os
 import re
+import tempfile
 from datetime import date, datetime
 
 from .config import AppError
@@ -189,7 +192,50 @@ def _find_iteration_by_path(raw, target_path):
     return None
 
 
-def create_sprint(config, name_value, start_value, finish_value):
+def _normalize_team_days_off(values):
+    if values is None:
+        return []
+    if not isinstance(values, list) or len(values) > 400:
+        raise AppError("A lista de days off é inválida.")
+    normalized = []
+    for value in values:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(value or "")):
+            raise AppError("Cada day off deve conter uma data válida no formato AAAA-MM-DD.")
+        try:
+            parsed = date.fromisoformat(value)
+        except (TypeError, ValueError) as exc:
+            raise AppError("Cada day off deve conter uma data válida no formato AAAA-MM-DD.") from exc
+        if parsed.isoformat() not in normalized:
+            normalized.append(parsed.isoformat())
+    return sorted(normalized)
+
+
+def _set_team_days_off(config, iteration_id, days_off):
+    if not days_off:
+        return
+    if not iteration_id:
+        raise AppError("A Sprint foi criada, mas não tem identificador para salvar os days off.")
+    body = {"daysOff": [{"start": f"{day}T00:00:00Z", "end": f"{day}T00:00:00Z"} for day in days_off]}
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json", delete=False) as payload_file:
+        json.dump(body, payload_file)
+        payload_path = payload_file.name
+    try:
+        run_az([
+            "devops", "invoke", "--area", "work", "--resource", "teamdaysoff",
+            "--route-parameters", f"project={config['project']}", f"team={config['team']}",
+            f"iterationId={iteration_id}", "--http-method", "PATCH", "--in-file", payload_path,
+            "--api-version", "7.1", "--org", config["organization"], "--output", "json",
+        ])
+    except AppError as exc:
+        raise AppError(f"A Sprint foi criada e adicionada à equipe, mas os days off não foram salvos. Tente novamente. Detalhe: {exc}") from exc
+    finally:
+        try:
+            os.unlink(payload_path)
+        except OSError:
+            pass
+
+
+def create_sprint(config, name_value, start_value, finish_value, team_days_off=None):
     """Create a project iteration after the team's latest scheduled sprint."""
     name = str(name_value or "").strip()
     if not name or len(name) > 255 or any(ord(char) < 32 for char in name) or "\\" in name or "/" in name:
@@ -205,6 +251,7 @@ def create_sprint(config, name_value, start_value, finish_value):
         raise AppError("Informe datas válidas no formato AAAA-MM-DD.") from exc
     if start > finish:
         raise AppError("A data de início deve ser anterior ou igual à data de término.")
+    days_off = _normalize_team_days_off(team_days_off)
 
     iterations, _ = team_iterations(config)
     latest = iterations[-1]
@@ -217,6 +264,7 @@ def create_sprint(config, name_value, start_value, finish_value):
     existing_team_sprint = next((item for item in iterations if item["path"].casefold() == new_path.casefold()), None)
     if existing_team_sprint:
         if existing_team_sprint["start"] == start and existing_team_sprint["finish"] == finish:
+            _set_team_days_off(config, existing_team_sprint.get("id"), days_off)
             return {
                 "id": str(existing_team_sprint.get("id") or ""),
                 "name": existing_team_sprint.get("name") or name,
@@ -263,6 +311,8 @@ def create_sprint(config, name_value, start_value, finish_value):
         ])
     except AppError as exc:
         raise AppError(f"A Sprint existe no projeto em {new_path}, mas não foi adicionada à equipe. Detalhe: {exc}") from exc
+
+    _set_team_days_off(config, identifier, days_off)
 
     return {
         "id": str(identifier),

@@ -65,6 +65,10 @@
     .page-heading h1 { margin: 0; color: var(--navy); font-size: clamp(24px, 2.1vw, 30px); font-weight: 720; letter-spacing: -.65px; line-height: 1.2; }
     .page-heading p { max-width: 680px; margin: 7px 0 0; color: var(--muted); font-size: 14px; }
     .card { margin-bottom: 18px; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: 0 2px 7px #18344c08; }
+    .settings-section { padding: 18px 0; border-top: 1px solid var(--line); }
+    .settings-section:first-of-type { padding-top: 0; border-top: 0; }
+    .settings-section h3 { margin: 0 0 12px; color: var(--navy); font-size: 15px; font-weight: 700; }
+    .settings-section .helper { margin: 8px 0 0; font-size: 12px; }
     h2 { margin: 0 0 14px; color: var(--navy); font-size: 18px; font-weight: 680; letter-spacing: -.2px; }
     .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px 16px; }
     .wide { grid-column: span 2; }
@@ -157,6 +161,7 @@
     .sprint-timeline { position: relative; display: flex; width: max-content; min-width: 100%; padding-top: 18px; }
     .sprint-timeline::before { position: absolute; top: 42px; right: 125px; left: 125px; z-index: 0; height: 2px; background: #cfdae4; content: ""; }
     .sprint-card { position: relative; z-index: 1; flex: 0 0 250px; padding: 0 12px; scroll-snap-align: center; }
+    .sprint-card.new-sprint-draft { flex-basis: 350px; }
     .sprint-card::before { position: absolute; top: 17px; left: 50%; width: 13px; height: 13px; transform: translateX(-50%); border: 3px solid #fff; border-radius: 50%; background: #91a1b1; box-shadow: 0 0 0 1px #c6d2dd; content: ""; }
     .sprint-card.current::before { background: var(--blue); box-shadow: 0 0 0 4px #b8ddf5; }
     .sprint-card.future::before { background: var(--green); box-shadow: 0 0 0 2px #c6e5d3; }
@@ -192,7 +197,7 @@
     .sprint-edit-result.error { color: var(--red); font-weight: 650; }
     .sprint-edit-result .spinner { width: 21px; height: 21px; }
     .new-sprint-card .sprint-card-content { min-height: 350px; }
-    .new-sprint-launch { position: relative; display: flex; min-height: 318px; flex-direction: column; align-items: center; justify-content: center; padding: 22px; border: 2px dashed #1680cf; border-radius: 8px; color: #0871bd; text-align: center; }
+    .new-sprint-launch { position: relative; display: flex; min-height: 318px; margin-top: 30px; flex-direction: column; align-items: center; justify-content: center; padding: 22px; border: 2px dashed #1680cf; border-radius: 8px; color: #0871bd; text-align: center; }
     .new-sprint-launch button { padding: 5px; background: transparent; color: #0871bd; font-size: 13px; font-weight: 550; }
     .new-sprint-plus { display: block; font-size: 34px; font-weight: 400; line-height: 1; }
     .new-sprint-launch small { position: absolute; right: 8px; bottom: 10px; left: 8px; color: var(--muted); font-size: 11px; }
@@ -202,6 +207,26 @@
     .new-sprint-form input:not([type="checkbox"]) { min-height: 36px; margin-top: 2px; padding: 6px 8px; font-size: 12px; }
     .new-sprint-form .new-sprint-duration { margin: 0; color: #405b73; font-size: 12px; }
     .new-sprint-warning { margin: 0; padding: 7px 8px; border-radius: 6px; background: #fff0cc; color: #784307; font-size: 11px; line-height: 1.4; }
+    .new-sprint-days-off { display: grid; gap: 7px; padding-top: 9px; border-top: 1px solid #d6e6f1; }
+    .new-sprint-days-off h4 { margin: 0; color: var(--navy); font-size: 12px; }
+    .holiday-caption, .manual-days-caption { margin: 0; color: var(--muted); font-size: 10px; }
+    .holiday-list, .manual-days-list { display: grid; gap: 5px; }
+    .holiday-option, .manual-day { display: flex; min-height: 32px; align-items: center; gap: 7px; padding: 5px 7px; border: 1px solid #e1ebf3; border-radius: 6px; background: #f7fbfe; color: #244760; font-size: 10px; }
+    .holiday-option input { width: 14px; height: 14px; flex: none; margin: 0; accent-color: var(--blue); }
+    .holiday-option span, .manual-day span { min-width: 0; }
+    .manual-day { justify-content: space-between; font-size: 11px; }
+    .manual-day button { width: 26px; min-height: 24px; padding: 0; background: transparent; color: var(--red); font-size: 15px; }
+    .manual-day-entry { display: grid; grid-template-columns: minmax(0, 1fr) 34px auto; align-items: center; gap: 6px; }
+    .manual-day-entry input { min-width: 0; min-height: 34px !important; padding: 5px 7px !important; font-size: 11px; }
+    .calendar-button { display: grid; width: 34px; height: 34px; place-items: center; padding: 5px; border: 1px solid #bfd1e1; background: #fff; color: var(--blue); }
+    .calendar-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+    .manual-day-entry .secondary { min-height: 34px; padding: 5px 9px; font-size: 11px; }
+    .days-off-count { margin: 0; color: var(--muted); font-size: 10px; }
+    .holiday-state { display: flex; min-height: 40px; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #c9dff0; border-radius: 6px; background: #f0f8fd; color: #16527c; font-size: 10px; }
+    .holiday-state.empty { border-color: #d5dee7; background: #f0f3f6; color: #40566b; }
+    .holiday-state.error { justify-content: space-between; border-color: #f1b8bd; background: #fff0f0; color: #9c2430; }
+    .holiday-state.error button { min-height: 28px; padding: 4px 9px; border: 1px solid #d84955; background: #fff; color: #a32631; font-size: 10px; }
+    .holiday-state .spinner { width: 14px; height: 14px; border-width: 2px; }
     .new-sprint-error { margin: 0; padding: 7px 8px; border-radius: 6px; background: #fff0f1; color: #9a2633; font-size: 11px; line-height: 1.4; }
     .new-sprint-form-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 8px; }
     .new-sprint-form-actions button { min-height: 35px; padding: 6px 10px; font-size: 12px; }
@@ -298,6 +323,12 @@
     :root[data-theme="dark"] .new-sprint-launch button { color: #9bd8ff; }
     :root[data-theme="dark"] .new-sprint-warning { background: #382b17; color: #f4ce8c; }
     :root[data-theme="dark"] .new-sprint-error { background: #3a2027; color: #ffadb4; }
+    :root[data-theme="dark"] .new-sprint-days-off { border-color: #34536c; }
+    :root[data-theme="dark"] .holiday-option, :root[data-theme="dark"] .manual-day { border-color: #34536c; background: #142b3e; color: #c9deed; }
+    :root[data-theme="dark"] .holiday-state { border-color: #355975; background: #18354b; color: #b8dcf4; }
+    :root[data-theme="dark"] .holiday-state.empty { border-color: #3b4e5f; background: #202f3d; color: #c1cfdb; }
+    :root[data-theme="dark"] .holiday-state.error { border-color: #704048; background: #36242c; color: #ffadb4; }
+    :root[data-theme="dark"] .holiday-state.error button { border-color: #92515a; background: #35262d; color: #ffb9bf; }
     :root[data-theme="dark"] .new-sprint-success .sprint-card-content { border-color: #39875d; }
     :root[data-theme="dark"] .new-sprint-success .sprint-edit-result { color: #91dcb5; }
     :root[data-theme="dark"] .capacity-toggle { color: #83c8f1; }
@@ -333,6 +364,7 @@
       .connection-copy small { font-size: 10px; }
       .connection-bar button { padding: 5px 7px; font-size: 11px; }
       .sprint-card { flex-basis: 220px; }
+      .sprint-card.new-sprint-draft { flex-basis: min(350px, calc(100vw - 48px)); }
       .sprint-timeline::before { right: 110px; left: 110px; }
       .timeline-scroll { margin: 0 -5px; }
       .sprint-edit-banner { align-items: flex-start; flex-direction: column; }
@@ -378,7 +410,7 @@
         <div class="heading-actions" style="margin:0 0 14px"><button id="refresh-sprints" class="secondary refresh-icon" type="button" aria-label="Atualizar iterações" title="Atualizar iterações"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"></path><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"></path></svg></button><button id="edit-sprint-dates" class="secondary" type="button">Editar datas</button><span id="sprints-status" class="status sprints-status" role="status" aria-live="polite"></span></div>
         <div id="sprints-loading" class="loading" role="status"><span class="spinner" aria-hidden="true"></span><span>Carregando iterações do Azure Boards…</span></div>
         <div id="sprints-table" class="timeline-scroll" role="region" aria-label="Linha do tempo de Sprints; use as setas esquerda e direita para navegar" tabindex="0" aria-busy="true"><div id="sprints-timeline" class="sprint-timeline" role="list" aria-label="Sprints em ordem cronológica"></div></div>
-        <p id="sprints-helper" class="timeline-helper">Exibindo uma Sprint passada e todas as próximas, em ordem cronológica.</p>
+        <div id="sprints-helper" class="timeline-helper">Exibindo uma Sprint passada e todas as próximas, em ordem cronológica.</div>
       </div>
     </section>
     <section id="page-duplicate" class="page hidden">
@@ -398,19 +430,27 @@
       </div>
     </section>
     <section id="page-settings" class="page hidden">
-      <div class="page-heading"><h1>Configurações</h1><p>Conexão com Azure Boards e área.</p></div>
-      <div class="card"><h2>Conexão e parâmetros</h2>
-        <div class="grid">
+      <div class="page-heading"><h1>Configurações</h1><p>Conexão, Sprints, feriados e registros locais.</p></div>
+      <div class="card">
+        <section class="settings-section" aria-labelledby="settings-connection-title"><h3 id="settings-connection-title">Conexão com Azure Boards</h3><div class="grid">
           <div class="wide"><label for="organization">Organização (URL)</label><input id="organization" placeholder="https://dev.azure.com/sua-organizacao"></div>
           <div><label for="project">Projeto</label><input id="project" placeholder="Nome do projeto"></div>
           <div><label for="team">Equipe</label><input id="team" placeholder="Nome da equipe"></div>
           <div><label for="area">Area Path</label><input id="area"></div>
+        </div></section>
+        <section class="settings-section" aria-labelledby="settings-sprints-title"><h3 id="settings-sprints-title">Sprints</h3><div class="grid">
+          <div><label for="sprint_duration">Duração padrão da Sprint</label><input id="sprint_duration" inputmode="text" placeholder="30d ou 4w" aria-describedby="sprint-duration-help" required><small id="sprint-duration-help" class="helper">Informe dias corridos (ex.: 30d; se cair no fim de semana, avança até segunda) ou semanas (ex.: 4w; termina no dia da semana anterior ao início).</small></div>
+        </div></section>
+        <section class="settings-section" aria-labelledby="settings-holidays-title"><h3 id="settings-holidays-title">Feriados e days off</h3><div class="grid">
+          <div class="wide"><label for="feriados_api_token">Token da Feriados API</label><input id="feriados_api_token" type="password" autocomplete="new-password" placeholder="Token da API" aria-describedby="feriados-token-help"><small id="feriados-token-help" class="helper">Usado pelo servidor local para consultar a URL de feriados informada. O token não é devolvido à tela nem incluído no console.</small><button id="clear-feriados-token" type="button" class="quiet hidden">Remover token salvo</button></div>
+        </div></section>
+        <section class="settings-section" aria-labelledby="settings-logs-title"><h3 id="settings-logs-title">Registros e privacidade</h3><div class="grid">
           <div><label for="log_max_size_mb">Tamanho máximo do arquivo de log (MB)</label><input id="log_max_size_mb" type="number" min="1" max="1024" step="1" required></div>
           <div><label for="log_retention_days">Dias para manter os logs</label><input id="log_retention_days" type="number" min="1" max="3650" step="1" required></div>
-        </div>
-        <p class="helper">Os comandos e respostas são gravados em <code>logs/azure-planner.log</code>. Arquivos antigos são removidos no limite de retenção. O log é local, ignorado pelo Git e pode conter dados retornados pelo Azure CLI.</p>
+        </div><p class="helper">Os comandos e respostas são gravados em <code>logs/azure-planner.log</code>. Arquivos antigos são removidos no limite de retenção. O log é local, ignorado pelo Git e pode conter dados retornados pelo Azure CLI.</p>
         <label class="theme-pref sensitive-pref"><input id="dark-theme" type="checkbox"><span>Usar tema escuro<small>Aplica a aparência escura neste navegador.</small></span></label>
         <label class="sensitive-pref"><input id="show-sensitive-commands" type="checkbox"><span>Exibir informações sensíveis no console<small>Mostra organização, projeto, consultas WIQL e retornos das APIs.</small></span></label>
+        </section>
         <div class="toolbar"><button id="save-settings" class="primary">Salvar configurações</button><button id="login" class="secondary">Entrar com Microsoft</button><span id="settings-status" class="status"></span></div>
         <div id="auth-box" class="hidden"><p class="status">Conclua a autenticação ou o MFA na página aberta pelo Azure CLI. Se for solicitado um código de dispositivo, a instrução aparece abaixo:</p><pre id="auth-output"></pre></div>
       </div>
@@ -441,9 +481,9 @@ $('dark-theme').addEventListener('change',event=>{
   document.documentElement.dataset.theme=theme;
   try{localStorage.setItem('app-theme',theme)}catch{}
 });
-function config(){const c={};for(const f of fields)c[f]=$(f).value;c.log_max_size_mb=Number($('log_max_size_mb').value);c.log_retention_days=Number($('log_retention_days').value);return c}
-function setConfig(c){for(const f of fields)if(c[f]!==undefined)$(f).value=c[f];for(const f of ['log_max_size_mb','log_retention_days'])if(c[f]!==undefined)$(f).value=c[f]}
-async function api(path,data){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Falha na operação');return j}
+function config(){const c={};for(const f of fields)c[f]=$(f).value;c.log_max_size_mb=Number($('log_max_size_mb').value);c.log_retention_days=Number($('log_retention_days').value);c.sprint_duration=$('sprint_duration').value;return c}
+function setConfig(c){for(const f of fields)if(c[f]!==undefined)$(f).value=c[f];for(const f of ['log_max_size_mb','log_retention_days','sprint_duration'])if(c[f]!==undefined)$(f).value=c[f];if(c.feriados_api_configured!==undefined){$('feriados_api_token').placeholder=c.feriados_api_configured?'Token salvo. Deixe vazio para manter.':'Token da API';$('feriados_api_token').dataset.configured=String(c.feriados_api_configured);$('clear-feriados-token').classList.toggle('hidden',!c.feriados_api_configured)}}
+async function api(path,data){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const j=await r.json();if(!r.ok){const error=new Error(j.error||'Falha na operação');error.retryable=j.retryable!==false;throw error}return j}
 function setStatus(el,msg,kind=''){el.textContent=msg;el.className='status '+kind}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function formatSprintDate(value){if(!value)return 'Sem data final';const date=new Date(`${value.slice(0,10)}T00:00:00Z`);return new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(date)}
@@ -463,7 +503,9 @@ function renderCommands(commands){
     return `<tr><td>${esc(time)}</td><td class="cmd">${esc(c.command)}</td><td><span class="command-state ${esc(c.status)}">${esc(label)}</span></td><td>${esc(duration)}</td><td>${esc(c.result)}</td></tr>${responseRow}`
   }).join('')}</tbody></table>`;
 }
-let newSprintState='closed',newSprintDraft=null,newSprintAutoName=true,newSprintError='',newSprintPartial=false,newSprintCreated=null;
+let newSprintState='closed',newSprintDraft=null,newSprintAutoName=true,newSprintError='',newSprintPartial=false,newSprintPartialKind='',newSprintCreated=null;
+let newSprintHolidayState='idle',newSprintHolidayError='',newSprintHolidayRetryable=true,newSprintHolidays=[],newSprintManualDays=[],newSprintManualDate='';
+let sprintHolidayCacheState='idle',sprintHolidayCacheError='',sprintHolidayCacheRetryable=true,sprintHolidayCache=[],sprintHolidayFetch=null;
 let showSensitiveCommands=false,lastCommandSnapshot='';
 try{showSensitiveCommands=localStorage.getItem('show-sensitive-commands')==='true'}catch{}
 $('show-sensitive-commands').checked=showSensitiveCommands;
@@ -616,7 +658,9 @@ async function pollAuth(){
 }
 $('connection-action').onclick=()=>{const action=$('connection-action').dataset.action;if(action==='login')startLogin();else if(action==='settings')showPage('settings');else checkConnection()};
 function validLogSettings(){for(const [id,label,min,max] of [['log_max_size_mb','Tamanho máximo do log',1,1024],['log_retention_days','Dias de retenção',1,3650]]){const value=Number($(id).value);if(!Number.isInteger(value)||value<min||value>max){setStatus($('settings-status'),`${label}: informe um número inteiro entre ${min} e ${max}.`,'error');$(id).focus();return false}}return true}
-$('save-settings').onclick=async()=>{if(!validLogSettings())return;try{const j=await api('/api/config',config());setConfig(j.config);setStatus($('settings-status'),'Configurações salvas.','ok');checkConnection(j.config)}catch(e){setStatus($('settings-status'),e.message,'error')}};
+function validSprintDuration(){const match=$('sprint_duration').value.trim().match(/^([1-9]\d*)\s*([dw])$/i);if(match&&Number(match[1])<=(match[2].toLowerCase()==='d'?3650:520))return true;setStatus($('settings-status'),'Duração da Sprint: informe dias (até 3650d) ou semanas (até 520w), por exemplo 30d ou 4w.','error');$('sprint_duration').focus();return false}
+$('save-settings').onclick=async()=>{if(!validLogSettings()||!validSprintDuration())return;try{const values=config(),token=$('feriados_api_token').value.trim();if(token)values.feriados_api_token=token;const j=await api('/api/config',values);$('feriados_api_token').value='';setConfig(j.config);setStatus($('settings-status'),'Configurações salvas.','ok');checkConnection(j.config)}catch(e){setStatus($('settings-status'),e.message,'error')}};
+$('clear-feriados-token').onclick=async()=>{try{const j=await api('/api/config',{...config(),clear_feriados_api_token:true});$('feriados_api_token').value='';setConfig(j.config);setStatus($('settings-status'),'Token removido.','ok')}catch(e){setStatus($('settings-status'),e.message,'error')}};
 $('login').onclick=()=>startLogin();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkConnection()});
 async function loadSprints(older=sprintOlder,newer=sprintNewer){
@@ -629,6 +673,7 @@ async function loadSprints(older=sprintOlder,newer=sprintNewer){
     sprintOlder=1;sprintNewer=-1;sprintsLoaded=true;hasNewerSprints=j.has_newer;
     sprintRows=j.sprints;
     if(!sprintEditMode)renderSprintTimeline();
+    if(!sprintHolidayFetch&&sprintHolidayCacheState==='idle')loadSprintHolidayCache();
     setStatus($('sprints-status'),'Iterações carregadas.','ok');
     if(initialLoad){
       const currentCard=timeline.querySelector('.sprint-card.current');
@@ -672,7 +717,7 @@ function renderSprintTimeline(){
   $('refresh-sprints').disabled=sprintEditMode||sprintSaving||newSprintState!=='closed'||newSprintPartial;
   $('edit-sprint-dates').hidden=sprintEditMode;
   $('sprint-edit-banner').hidden=!sprintEditMode;
-  if(!sprintEditMode&&newSprintState==='closed'&&newSprintPartial)$('sprints-helper').textContent='A Sprint existe no projeto, mas precisa ser adicionada à equipe antes de continuar.';
+  if(!sprintEditMode&&newSprintState==='closed'&&newSprintPartial){const message=newSprintPartialKind==='days_off'?'A Sprint foi criada, mas os days off não foram salvos.':'A Sprint existe no projeto, mas precisa ser adicionada à equipe.';$('sprints-helper').innerHTML=`${message} <button class="quiet" type="button" data-new-sprint-action="resume">Retomar tentativa</button>`}
   else if(!sprintEditMode&&newSprintState==='closed')$('sprints-helper').textContent='Exibindo uma Sprint passada e todas as próximas, em ordem cronológica.';
   if(sprintEditMode)updateSprintEditSummary();
   if(!sprintEditMode)document.querySelectorAll('.capacity-toggle[aria-expanded="true"]').forEach(button=>loadSprintCapacity(button.dataset.iterationId));
@@ -681,25 +726,81 @@ function easterSunday(year){const a=year%19,b=Math.floor(year/100),c=year%100,d=
 function dateEvents(year){const fixed=[['01-01','Ano Novo'],['04-21','Tiradentes'],['05-01','Dia do Trabalho'],['09-07','Independência'],['10-12','Nossa Senhora Aparecida'],['11-02','Finados'],['11-15','Proclamação da República'],['11-20','Consciência Negra'],['12-25','Natal']].map(([monthDay,name])=>({date:`${year}-${monthDay}`,name}));const easter=easterSunday(year),offset=(days)=>shiftIsoDate(easter,days);return [...fixed,{date:offset(-48),name:'Carnaval'},{date:offset(-47),name:'Carnaval'},{date:offset(-2),name:'Sexta-feira Santa'},{date:offset(60),name:'Corpus Christi'}]}
 function isBusinessDay(value){const date=new Date(`${value}T00:00:00Z`),weekday=date.getUTCDay();return weekday!==0&&weekday!==6&&!dateEvents(date.getUTCFullYear()).some(event=>event.date===value)}
 function nextBusinessDay(after){let candidate=shiftIsoDate(after,1),attempts=0;while(!isBusinessDay(candidate)&&attempts<370){candidate=shiftIsoDate(candidate,1);attempts++}return candidate}
-function addOneMonthMinusOneDay(value){const start=new Date(`${value}T00:00:00Z`),day=start.getUTCDate();start.setUTCDate(1);start.setUTCMonth(start.getUTCMonth()+1);const lastDay=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate();start.setUTCDate(Math.min(day,lastDay));start.setUTCDate(start.getUTCDate()-1);return start.toISOString().slice(0,10)}
+function sprintFinishFromStart(value){const match=String(config().sprint_duration||'30d').trim().match(/^([1-9]\d*)\s*([dw])$/i);const amount=match?Number(match[1]):30,unit=match?match[2].toLowerCase():'d';const finish=new Date(`${value}T00:00:00Z`);finish.setUTCDate(finish.getUTCDate()+amount*(unit==='w'?7:1)-1);if(unit==='d'&&finish.getUTCDay()===6)finish.setUTCDate(finish.getUTCDate()+2);else if(unit==='d'&&finish.getUTCDay()===0)finish.setUTCDate(finish.getUTCDate()+1);return finish.toISOString().slice(0,10)}
 function sprintNameForDate(value){const date=new Date(`${value}T00:00:00Z`),month=new Intl.DateTimeFormat('pt-BR',{month:'long',timeZone:'UTC'}).format(date),title=month.charAt(0).toLocaleUpperCase('pt-BR')+month.slice(1);return `${String(date.getUTCFullYear()).slice(-2)} - ${title}`}
 function shortSprintDate(value){return new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(new Date(`${value}T00:00:00Z`))}
+function holidayDateLabel(value){return new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'}).format(new Date(`${value}T00:00:00Z`))}
 function newSprintWarnings(){if(!newSprintDraft?.start||!newSprintDraft.finish)return[];const warnings=[],finishDay=new Date(`${newSprintDraft.finish}T00:00:00Z`).getUTCDay();if(finishDay===0||finishDay===6)warnings.push(`O fim cai num ${new Intl.DateTimeFormat('pt-BR',{weekday:'long',timeZone:'UTC'}).format(new Date(`${newSprintDraft.finish}T00:00:00Z`))}.`);const from=Date.parse(`${newSprintDraft.start}T00:00:00Z`),to=Date.parse(`${newSprintDraft.finish}T00:00:00Z`),carnival=[];for(let year=Number(newSprintDraft.start.slice(0,4));year<=Number(newSprintDraft.finish.slice(0,4));year++)for(const event of dateEvents(year).filter(item=>item.name==='Carnaval')){const time=Date.parse(`${event.date}T00:00:00Z`);if(time>=from&&time<=to)carnival.push(event.date)}if(carnival.length)warnings.push(`Carnaval em ${carnival.map(shortSprintDate).join(' e ')}.`);return warnings}
-function defaultNewSprintDraft(){const last=sprintRows[sprintRows.length-1];if(!last?.finish)return null;const start=nextBusinessDay(last.finish),finish=addOneMonthMinusOneDay(start);return {name:sprintNameForDate(finish),start,finish}}
-function newSprintValidationMessage(){if(!newSprintDraft)return 'A última Sprint precisa ter uma data de término para calcular o início da nova.';if(!newSprintDraft.name.trim())return 'Informe o nome da Sprint.';if(!newSprintDraft.start||!newSprintDraft.finish)return 'Informe as datas de início e fim.';if(newSprintDraft.start>newSprintDraft.finish)return 'O início deve ser anterior ou igual ao fim.';const last=sprintRows[sprintRows.length-1];if(last?.finish&&newSprintDraft.start<=last.finish)return 'O início deve ser posterior ao fim da última Sprint.';return ''}
+function defaultNewSprintDraft(){const last=sprintRows[sprintRows.length-1];if(!last?.finish)return null;const start=nextBusinessDay(last.finish),finish=sprintFinishFromStart(start);return {name:sprintNameForDate(finish),start,finish}}
+function newSprintValidationMessage(){if(!newSprintDraft)return 'A última Sprint precisa ter uma data de término para calcular o início da nova.';if(!newSprintDraft.name.trim())return 'Informe o nome da Sprint.';if(!newSprintDraft.start||!newSprintDraft.finish)return 'Informe as datas de início e fim.';if(newSprintDraft.start>newSprintDraft.finish)return 'O início deve ser anterior ou igual ao fim.';if(newSprintManualDays.some(day=>day<newSprintDraft.start||day>newSprintDraft.finish))return 'Os days off manuais precisam estar dentro do período da Sprint.';const last=sprintRows[sprintRows.length-1];if(last?.finish&&newSprintDraft.start<=last.finish)return 'O início deve ser posterior ao fim da última Sprint.';return ''}
 function renderNewSprintLauncher(){const draft=defaultNewSprintDraft();const startLabel=draft?formatSprintDate(draft.start):'Defina o término da última Sprint';return `<article class="sprint-card new-sprint-card" role="listitem" aria-label="Adicionar nova Sprint"><div class="new-sprint-launch"><button type="button" data-new-sprint-action="start" aria-label="Nova Sprint"><span class="new-sprint-plus" aria-hidden="true">+</span>Nova Sprint</button><small>Começa em ${esc(startLabel)}</small></div></article>`}
+function selectedTeamDaysOff(){return [...new Set([...newSprintHolidays.filter(item=>item.selected).map(item=>item.date),...newSprintManualDays])].sort()}
+function holidayStateMarkup(){
+  if(newSprintHolidayState==='loading')return '<div class="holiday-state" role="status"><span class="spinner" aria-hidden="true"></span><span>Consultando feriados...</span></div>';
+  if(newSprintHolidayState==='empty')return '<div class="holiday-state empty" role="status"><span aria-hidden="true">ⓘ</span><span>Não há feriados neste período.</span></div>';
+  if(newSprintHolidayState==='error')return `<div class="holiday-state error" role="alert"><span>${esc(newSprintHolidayError||'Erro ao consultar feriados. Confira o token e a conexão.')}</span>${newSprintHolidayRetryable?'<button id="holiday-retry" type="button" data-holiday-action="retry">Tentar novamente</button>':''}</div>`;
+  if(newSprintHolidayState==='success')return `<div class="holiday-list">${newSprintHolidays.map(item=>`<label class="holiday-option"><input type="checkbox" data-holiday-date="${esc(item.date)}" ${item.selected?'checked':''}><span>${esc(holidayDateLabel(item.date))} · ${esc(item.name)}</span></label>`).join('')}</div>`;
+  return '';
+}
 function renderNewSprintCards(){
   const draft=newSprintDraft||defaultNewSprintDraft(),disabled=newSprintState==='creating'||newSprintPartial,validation=newSprintValidationMessage(),warnings=newSprintWarnings(),duration=draft?.start&&draft?.finish?`${dayDistance(draft.start,draft.finish)} dias`:'Informe as duas datas.';
   const error=newSprintError||validation;
-  const formCard=`<article class="sprint-card new-sprint-card new-sprint-draft" role="listitem" aria-label="Rascunho de nova Sprint"><div class="sprint-card-content"><span class="sprint-badge">Rascunho</span>${draft?`<form class="new-sprint-form" data-new-sprint-form novalidate><label for="new-sprint-name">Nome<input id="new-sprint-name" name="name" maxlength="255" value="${esc(draft.name)}" ${disabled?'disabled':''} required></label><label for="new-sprint-start">Início (1º dia útil)<input id="new-sprint-start" name="start" type="date" value="${esc(draft.start)}" min="${esc(nextBusinessDay(sprintRows.at(-1)?.finish||draft.start))}" ${disabled?'disabled':''} required></label><label for="new-sprint-finish">Fim (1 mês)<input id="new-sprint-finish" name="finish" type="date" value="${esc(draft.finish)}" min="${esc(draft.start)}" ${disabled?'disabled':''} required></label><p class="new-sprint-duration">${duration}</p>${warnings.map(warning=>`<p class="new-sprint-warning" role="note">${esc(warning)}</p>`).join('')}${error?`<p class="new-sprint-${newSprintError?'error':'warning'}" ${newSprintError?'role="alert"':'role="status"'}>${esc(error)}</p>`:''}<div class="new-sprint-form-actions"><button class="secondary" type="button" data-new-sprint-action="cancel" ${newSprintState==='creating'?'disabled':''}>${newSprintPartial?'Fechar':'Cancelar'}</button><button class="primary" type="submit" ${newSprintState==='creating'||(!newSprintPartial&&Boolean(validation))?'disabled':''}>${newSprintState==='creating'?'<span class="spinner" aria-hidden="true" style="display:inline-block;vertical-align:middle;margin-right:5px"></span>Criando…':newSprintPartial?'Tentar novamente':'Criar Sprint'}</button></div></form>`:`<p class="new-sprint-error" role="alert">${esc(newSprintValidationMessage())}</p><div class="new-sprint-form-actions"><button class="secondary" type="button" data-new-sprint-action="cancel">Fechar</button></div>`}</div></article>`;
+  const holidays=draft?`<section class="new-sprint-days-off" aria-labelledby="new-sprint-days-off-title"><h4 id="new-sprint-days-off-title">Days off do time</h4><p class="holiday-caption">Feriados sugeridos (desmarque para não incluir)</p>${holidayStateMarkup()}<p class="manual-days-caption">Adicionar manualmente</p><div class="manual-day-entry"><input id="new-sprint-manual-date" type="date" aria-label="Data do day off" value="${esc(newSprintManualDate)}" ${disabled?'disabled':''}><button class="calendar-button" type="button" data-holiday-action="calendar" aria-label="Escolher data no calendário" ${disabled?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg></button><button class="secondary" type="button" data-holiday-action="add-manual" ${disabled?'disabled':''}>Adicionar</button></div>${newSprintManualDays.length?`<div class="manual-days-list">${newSprintManualDays.map(day=>`<div class="manual-day"><span><strong>${esc(holidayDateLabel(day))}</strong></span><button type="button" data-holiday-action="remove-manual" data-day="${esc(day)}" aria-label="Remover day off de ${esc(holidayDateLabel(day))}" ${disabled?'disabled':''}>×</button></div>`).join('')}</div>`:''}<p class="days-off-count">${selectedTeamDaysOff().length} days off selecionados</p></section>`:'';
+  const formCard=`<article class="sprint-card new-sprint-card new-sprint-draft" role="listitem" aria-label="Rascunho de nova Sprint"><div class="sprint-card-content"><span class="sprint-badge">Rascunho</span>${draft?`<form class="new-sprint-form" data-new-sprint-form novalidate><label for="new-sprint-name">Nome<input id="new-sprint-name" name="name" maxlength="255" value="${esc(draft.name)}" ${disabled?'disabled':''} required></label><label for="new-sprint-start">Início (1º dia útil)<input id="new-sprint-start" name="start" type="date" value="${esc(draft.start)}" min="${esc(nextBusinessDay(sprintRows.at(-1)?.finish||draft.start))}" ${disabled?'disabled':''} required></label><label for="new-sprint-finish">Fim (calculado pela duração padrão)<input id="new-sprint-finish" name="finish" type="date" value="${esc(draft.finish)}" min="${esc(draft.start)}" ${disabled?'disabled':''} required></label><p class="new-sprint-duration">${duration}</p>${warnings.map(warning=>`<p class="new-sprint-warning" role="note">${esc(warning)}</p>`).join('')}${holidays}${error?`<p class="new-sprint-${newSprintError?'error':'warning'}" ${newSprintError?'role="alert"':'role="status"'}>${esc(error)}</p>`:''}<div class="new-sprint-form-actions"><button class="secondary" type="button" data-new-sprint-action="cancel" ${newSprintState==='creating'?'disabled':''}>${newSprintPartial?'Fechar':'Cancelar'}</button><button class="primary" type="submit" ${newSprintState==='creating'||newSprintHolidayState==='loading'||(!newSprintPartial&&Boolean(validation))?'disabled':''}>${newSprintState==='creating'?'<span class="spinner" aria-hidden="true" style="display:inline-block;vertical-align:middle;margin-right:5px"></span>Criando…':newSprintPartial?'Tentar novamente':'Criar Sprint'}</button></div></form>`:`<p class="new-sprint-error" role="alert">${esc(newSprintValidationMessage())}</p><div class="new-sprint-form-actions"><button class="secondary" type="button" data-new-sprint-action="cancel">Fechar</button></div>`}</div></article>`;
   const progressCard=newSprintState==='creating'&&draft?`<article class="sprint-card new-sprint-card new-sprint-progress" role="listitem" aria-label="Criando nova Sprint"><div class="sprint-card-content"><span class="sprint-badge">Nova</span><h3>${esc(draft.name)}</h3><p class="sprint-dates"><time datetime="${esc(draft.start)}">${esc(formatSprintDate(draft.start))}</time><span>até</span><time datetime="${esc(draft.finish)}">${esc(formatSprintDate(draft.finish))}</time></p><p class="sprint-duration">${duration}</p><div class="sprint-edit-result"><span class="spinner" aria-hidden="true"></span><span>Criando Sprint...</span></div></div></article>`:'';
   return formCard+progressCard;
 }
-function openNewSprintDraft(){newSprintDraft=defaultNewSprintDraft();newSprintAutoName=true;newSprintError='';newSprintPartial=false;newSprintState='draft';renderSprintTimeline();$('new-sprint-name')?.focus()}
-function closeNewSprintDraft(){if(newSprintState==='creating')return;newSprintState='closed';newSprintDraft=null;if(!newSprintPartial)newSprintError='';renderSprintTimeline()}
-function updateNewSprintDate(field,value){if(!newSprintDraft)return;newSprintDraft[field]=value;if(field==='start'&&value)newSprintDraft.finish=addOneMonthMinusOneDay(value);if(newSprintAutoName&&newSprintDraft.finish)newSprintDraft.name=sprintNameForDate(newSprintDraft.finish);newSprintError='';renderSprintTimeline();$(`new-sprint-${field}`)?.focus()}
-async function createNewSprint(){if(!newSprintDraft||newSprintState==='creating')return;const validation=newSprintValidationMessage();if(validation){newSprintError=validation;renderSprintTimeline();return}newSprintState='creating';newSprintError='';renderSprintTimeline();try{const result=await api('/api/sprints/create',{...config(),name:newSprintDraft.name.trim(),start:newSprintDraft.start,finish:newSprintDraft.finish});newSprintCreated=result.sprint;newSprintState='closed';newSprintDraft=null;newSprintPartial=false;sprintNewer=-1;await loadSprints(sprintOlder,-1);setStatus($('sprints-status'),`Sprint “${newSprintCreated.name}” criada e adicionada à equipe.`,'ok')}catch(error){newSprintError=error.message;newSprintPartial=/existe no projeto.*não foi adicionada à equipe|existe no projeto.*não retornou o identificador/i.test(error.message);newSprintState=newSprintPartial?'partial':'draft';renderSprintTimeline();setStatus($('sprints-status'),error.message,'error')}}
-document.querySelector('#sprints-timeline').addEventListener('click',event=>{const button=event.target.closest('[data-new-sprint-action]');if(!button)return;if(button.dataset.newSprintAction==='start')openNewSprintDraft();if(button.dataset.newSprintAction==='cancel')closeNewSprintDraft()});
+async function loadSprintHolidayCache(retry=false){
+  if(sprintHolidayFetch)return sprintHolidayFetch;
+  if(sprintHolidayCacheState==='success'&&!retry)return;
+  sprintHolidayCacheState='loading';sprintHolidayCacheError='';sprintHolidayCacheRetryable=true;
+  if(newSprintState!=='closed'){syncDraftHolidaySuggestions();renderSprintTimeline()}
+  sprintHolidayFetch=(async()=>{
+    try{
+      const result=await api('/api/sprints/holidays',{start:'2026-01-01',finish:'2026-12-31'});
+      sprintHolidayCache=(result.holidays||[]);
+      sprintHolidayCacheState='success';
+    }catch(error){
+      sprintHolidayCacheState='error';sprintHolidayCacheError=error.message;sprintHolidayCacheRetryable=error.retryable!==false;
+    }finally{
+      sprintHolidayFetch=null;
+      if(newSprintState!=='closed'){syncDraftHolidaySuggestions();renderSprintTimeline()}
+    }
+  })();
+  return sprintHolidayFetch;
+}
+function syncDraftHolidaySuggestions(){
+  if(!newSprintDraft?.start||!newSprintDraft?.finish)return;
+  const previous=new Map(newSprintHolidays.map(item=>[item.date,item.selected]));
+  if(sprintHolidayCacheState==='loading'){newSprintHolidayState='loading';newSprintHolidayError='';newSprintHolidayRetryable=true;newSprintHolidays=[];return}
+  if(sprintHolidayCacheState==='error'){newSprintHolidayState='error';newSprintHolidayError=sprintHolidayCacheError;newSprintHolidayRetryable=sprintHolidayCacheRetryable;newSprintHolidays=[];return}
+  if(sprintHolidayCacheState!=='success'){newSprintHolidayState='idle';newSprintHolidays=[];return}
+  newSprintHolidays=sprintHolidayCache.filter(item=>item.date>=newSprintDraft.start&&item.date<=newSprintDraft.finish).map(item=>({date:item.date,name:item.name,selected:previous.has(item.date)?previous.get(item.date):true}));
+  newSprintHolidayState=newSprintHolidays.length?'success':'empty';newSprintHolidayError='';
+}
+function openNewSprintDraft(){newSprintDraft=defaultNewSprintDraft();newSprintAutoName=true;newSprintError='';newSprintPartial=false;newSprintPartialKind='';newSprintManualDays=[];newSprintManualDate='';newSprintHolidays=[];newSprintHolidayState='idle';newSprintState='draft';syncDraftHolidaySuggestions();renderSprintTimeline();$('new-sprint-name')?.focus()}
+function closeNewSprintDraft(){if(newSprintState==='creating')return;newSprintState='closed';if(!newSprintPartial)newSprintDraft=null;if(!newSprintPartial)newSprintError='';renderSprintTimeline()}
+function updateNewSprintDate(field,value){if(!newSprintDraft)return;newSprintDraft[field]=value;if(field==='start'&&value)newSprintDraft.finish=sprintFinishFromStart(value);if(newSprintAutoName&&newSprintDraft.finish)newSprintDraft.name=sprintNameForDate(newSprintDraft.finish);newSprintError='';syncDraftHolidaySuggestions();renderSprintTimeline();$(`new-sprint-${field}`)?.focus()}
+async function createNewSprint(){if(!newSprintDraft||newSprintState==='creating')return;const validation=newSprintValidationMessage();if(validation){newSprintError=validation;renderSprintTimeline();return}newSprintState='creating';newSprintError='';renderSprintTimeline();try{const result=await api('/api/sprints/create',{...config(),name:newSprintDraft.name.trim(),start:newSprintDraft.start,finish:newSprintDraft.finish,team_days_off:selectedTeamDaysOff()});newSprintCreated=result.sprint;newSprintState='closed';newSprintDraft=null;newSprintPartial=false;newSprintPartialKind='';sprintNewer=-1;await loadSprints(sprintOlder,-1);setStatus($('sprints-status'),`Sprint “${newSprintCreated.name}” criada e adicionada à equipe.`,'ok')}catch(error){newSprintError=error.message;newSprintPartial=/days off não foram salvos|existe no projeto.*não foi adicionada à equipe|existe no projeto.*não retornou o identificador/i.test(error.message);newSprintPartialKind=/days off não foram salvos/i.test(error.message)?'days_off':'team';newSprintState=newSprintPartial?'partial':'draft';renderSprintTimeline();setStatus($('sprints-status'),error.message,'error')}}
+document.querySelector('#sprints-timeline').addEventListener('click',event=>{const button=event.target.closest('[data-new-sprint-action]');if(!button)return;if(button.dataset.newSprintAction==='start')openNewSprintDraft();if(button.dataset.newSprintAction==='cancel')closeNewSprintDraft();if(button.dataset.newSprintAction==='resume'){newSprintState='partial';renderSprintTimeline()}});
+$('sprints-helper').addEventListener('click',event=>{if(!event.target.closest('[data-new-sprint-action="resume"]'))return;newSprintState='partial';renderSprintTimeline()});
+document.querySelector('#sprints-timeline').addEventListener('click',event=>{
+  const button=event.target.closest('[data-holiday-action]');if(!button)return;
+  if(button.dataset.holidayAction==='retry'){loadSprintHolidayCache(true);return}
+  if(button.dataset.holidayAction==='calendar'){const input=$('new-sprint-manual-date');if(input?.showPicker)input.showPicker();else input?.focus();return}
+  if(button.dataset.holidayAction==='add-manual'){
+    const day=$('new-sprint-manual-date')?.value||'';
+    if(!day){newSprintError='Escolha uma data para adicionar.';renderSprintTimeline();return}
+    if(day<newSprintDraft.start||day>newSprintDraft.finish){newSprintError='A data do day off precisa estar dentro do período da Sprint.';renderSprintTimeline();return}
+    if(!newSprintManualDays.includes(day))newSprintManualDays.push(day);
+    newSprintManualDays.sort();newSprintManualDate='';newSprintError='';renderSprintTimeline();$('new-sprint-manual-date')?.focus();return;
+  }
+  if(button.dataset.holidayAction==='remove-manual'){newSprintManualDays=newSprintManualDays.filter(day=>day!==button.dataset.day);newSprintError='';renderSprintTimeline()}
+});
+document.querySelector('#sprints-timeline').addEventListener('change',event=>{
+  if(event.target.matches('[data-holiday-date]')){const holiday=newSprintHolidays.find(item=>item.date===event.target.dataset.holidayDate);if(holiday)holiday.selected=event.target.checked;newSprintError='';renderSprintTimeline()}
+  if(event.target.id==='new-sprint-manual-date')newSprintManualDate=event.target.value;
+});
 document.querySelector('#sprints-timeline').addEventListener('input',event=>{if(event.target.id==='new-sprint-name'&&newSprintDraft){newSprintDraft.name=event.target.value;newSprintAutoName=false;newSprintError='';const submit=event.target.form.querySelector('[type="submit"]');if(submit)submit.disabled=Boolean(newSprintValidationMessage())}});
 document.querySelector('#sprints-timeline').addEventListener('change',event=>{if(event.target.id==='new-sprint-start'||event.target.id==='new-sprint-finish')updateNewSprintDate(event.target.id==='new-sprint-start'?'start':'finish',event.target.value)});
 document.querySelector('#sprints-timeline').addEventListener('submit',event=>{if(!event.target.matches('[data-new-sprint-form]'))return;event.preventDefault();createNewSprint()});

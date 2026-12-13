@@ -25,6 +25,7 @@ from .commands import (
     command_started, run_az,
 )
 from .config import ROOT, AppError, load_config, save_config
+from .holidays import HolidayApiError, holidays_for_period
 
 AUTH_LOCK = threading.Lock()
 AUTH_STATE = {"running": False, "output": "", "success": None}
@@ -36,6 +37,12 @@ def backend_build_id():
         digest.update(source.name.encode())
         digest.update(source.read_bytes())
     return digest.hexdigest()
+
+
+def public_config(config):
+    public = dict(config)
+    public["feriados_api_configured"] = bool(public.pop("feriados_api_token", ""))
+    return public
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -77,7 +84,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/status":
             with AUTH_LOCK:
                 auth = AUTH_STATE.copy()
-            self.send_json({"az_available": az_available(), "config": load_config(), "auth": auth})
+            self.send_json({"az_available": az_available(), "config": public_config(load_config()), "auth": auth})
         elif path == "/api/version":
             try:
                 frontend = hashlib.sha256((ROOT / "index.html").read_bytes()).hexdigest()
@@ -107,7 +114,7 @@ class Handler(BaseHTTPRequestHandler):
                     COMMAND_LOG.clear()
                 self.send_json({"cleared": True})
             elif path == "/api/config":
-                self.send_json({"config": save_config(data)})
+                self.send_json({"config": public_config(save_config(data))})
             elif path == "/api/connection":
                 self.send_json(connection_status(data))
             elif path == "/api/login":
@@ -142,11 +149,14 @@ class Handler(BaseHTTPRequestHandler):
                     data.get("name"),
                     data.get("start"),
                     data.get("finish"),
+                    data.get("team_days_off"),
                 )
                 self.send_json({"sprint": result})
             elif path == "/api/sprint-capacity":
                 config = save_config(data)
                 self.send_json(sprint_capacity(config, data.get("iteration_id")))
+            elif path == "/api/sprints/holidays":
+                self.send_json({"holidays": holidays_for_period(load_config(), data.get("start"), data.get("finish"))})
             elif path == "/api/duplicate/iterations":
                 config = save_config(data)
                 self.send_json({"iterations": duplicate_iterations(config)})
@@ -167,6 +177,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(result)
             else:
                 self.send_error(404)
+        except HolidayApiError as exc:
+            self.send_json({"error": str(exc), "retryable": exc.retryable}, 400)
         except AppError as exc:
             self.send_json({"error": str(exc)}, 400)
         except (ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:

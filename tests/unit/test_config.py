@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from azure_planner import config
+from azure_planner.server import public_config
 
 
 class ConfigTests(unittest.TestCase):
@@ -23,6 +24,7 @@ class ConfigTests(unittest.TestCase):
         self.assertNotIn("task_type", loaded)
         self.assertEqual(loaded["log_max_size_mb"], 10)
         self.assertEqual(loaded["log_retention_days"], 30)
+        self.assertEqual(loaded["sprint_duration"], "30d")
 
     def test_save_persists_log_settings_without_type_settings(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -34,11 +36,13 @@ class ConfigTests(unittest.TestCase):
                     "task_type": "Custom Task",
                     "log_max_size_mb": 25,
                     "log_retention_days": 90,
+                    "sprint_duration": "4 W",
                 })
             written = json.loads(config_path.read_text(encoding="utf-8"))
 
         self.assertEqual(saved["log_max_size_mb"], 25)
         self.assertEqual(saved["log_retention_days"], 90)
+        self.assertEqual(saved["sprint_duration"], "4w")
         self.assertNotIn("pbi_type", written)
         self.assertNotIn("task_type", written)
 
@@ -47,6 +51,28 @@ class ConfigTests(unittest.TestCase):
             with patch.object(config, "CONFIG_FILE", Path(directory) / "config.json"):
                 with self.assertRaises(config.AppError):
                     config.save_config({"log_max_size_mb": 0})
+
+    def test_save_rejects_invalid_sprint_duration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(config, "CONFIG_FILE", Path(directory) / "config.json"):
+                for value in ("0d", "30", "521w", "3651d"):
+                    with self.subTest(value=value), self.assertRaises(config.AppError):
+                        config.save_config({"sprint_duration": value})
+
+    def test_token_is_preserved_when_other_settings_are_saved_and_can_be_cleared(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "config.json"
+            with patch.object(config, "CONFIG_FILE", path):
+                config.save_config({"feriados_api_token": "secret-token"})
+                saved = config.save_config({"organization": "example"})
+                self.assertEqual(saved["feriados_api_token"], "secret-token")
+                cleared = config.save_config({"clear_feriados_api_token": True})
+        self.assertEqual(cleared["feriados_api_token"], "")
+
+    def test_public_config_never_returns_the_api_token(self):
+        visible = public_config({"organization": "example", "feriados_api_token": "secret-token"})
+        self.assertNotIn("feriados_api_token", visible)
+        self.assertTrue(visible["feriados_api_configured"])
 
 
 if __name__ == "__main__":

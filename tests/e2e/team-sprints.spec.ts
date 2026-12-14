@@ -51,6 +51,7 @@ test('abre e cancela o rascunho de uma nova Sprint sem criar no Azure', async ({
   await expect(page.getByLabel('Nome')).not.toHaveValue('');
   await expect(page.getByLabel('Início (1º dia útil)')).not.toHaveValue('');
   await expect(page.getByLabel('Fim (calculado pela duração padrão)')).not.toHaveValue('');
+  await expect(page.getByText(/Carnaval em|O fim cai num/)).toHaveCount(0);
 
   const startInput = page.getByLabel('Início (1º dia útil)');
   const originalStart = await startInput.inputValue();

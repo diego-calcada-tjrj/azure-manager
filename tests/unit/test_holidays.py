@@ -4,7 +4,13 @@ import unittest
 from unittest.mock import patch
 
 from azure_planner.config import AppError
-from azure_planner.holidays import FERIADOS_API_URL, _http_error_message, holidays_for_period
+from azure_planner.holidays import (
+    FERIADOS_API_URL,
+    _HOLIDAY_CACHE,
+    _HOLIDAY_CACHE_LOCK,
+    _http_error_message,
+    holidays_for_period,
+)
 
 
 def curl_response(payload, status=200, returncode=0, stderr=""):
@@ -17,6 +23,10 @@ def curl_response(payload, status=200, returncode=0, stderr=""):
 
 
 class HolidaySuggestionTests(unittest.TestCase):
+    def setUp(self):
+        with _HOLIDAY_CACHE_LOCK:
+            _HOLIDAY_CACHE.clear()
+
     def test_uses_exact_curl_url_and_api_key_header(self):
         response = {"feriados": [
             {"data": "25/12/2026", "nome": "Natal"},
@@ -34,11 +44,34 @@ class HolidaySuggestionTests(unittest.TestCase):
         self.assertEqual(run_curl.call_count, 1)
         args = run_curl.call_args_list[0].args[0]
         request_config = run_curl.call_args_list[0].kwargs["input"]
-        self.assertIn(FERIADOS_API_URL, request_config)
-        self.assertEqual(FERIADOS_API_URL, "https://feriadosapi.com/api/v1/feriados/cidade/3550308?ano=2026")
+        self.assertIn(f"{FERIADOS_API_URL}?ano=2026", request_config)
+        self.assertEqual(FERIADOS_API_URL, "https://feriadosapi.com/api/v1/feriados/cidade/3550308")
         self.assertIn('header = "X-API-Key: example-secret"', request_config)
         self.assertNotIn("example-secret", args)
         self.assertNotIn("Authorization", request_config)
+
+    def test_cross_year_period_fetches_and_caches_each_year_separately(self):
+        def response_for_year(args, **kwargs):
+            request_config = kwargs["input"]
+            if "ano=2026" in request_config:
+                payload = {"feriados": [{"data": "25/12/2026", "nome": "Natal"}]}
+            else:
+                payload = {"feriados": [{"data": "01/01/2027", "nome": "Confraternização Universal"}]}
+            return curl_response(payload)
+
+        with patch("azure_planner.holidays.shutil.which", return_value="/usr/bin/curl"), patch(
+            "azure_planner.holidays.subprocess.run", side_effect=response_for_year
+        ) as run_curl:
+            config = {"feriados_api_token": "example-secret"}
+            first = holidays_for_period(config, "2026-12-20", "2027-01-10")
+            second = holidays_for_period(config, "2026-12-24", "2027-01-02")
+
+        self.assertEqual(first, [
+            {"date": "2026-12-25", "name": "Natal"},
+            {"date": "2027-01-01", "name": "Confraternização Universal"},
+        ])
+        self.assertEqual(second, first)
+        self.assertEqual(run_curl.call_count, 2)
 
     def test_requires_token_without_starting_curl(self):
         with patch("azure_planner.holidays.subprocess.run") as run_curl:

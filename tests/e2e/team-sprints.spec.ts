@@ -30,12 +30,11 @@ test('abre e cancela o rascunho de uma nova Sprint sem criar no Azure', async ({
   await settings.open();
   const duration = await page.getByLabel('Duração padrão da Sprint').inputValue();
   const sprints = new TeamSprintsPage(page, connectedApp);
-  let holidayRequests = 0;
+  let providerBrowserRequests = 0;
   page.on('request', request => {
-    if (new URL(request.url()).pathname === '/api/sprints/holidays') holidayRequests++;
+    if (new URL(request.url()).hostname === 'feriadosapi.com') providerBrowserRequests++;
   });
   await sprints.open();
-  const requestsBeforeOpeningDraft = holidayRequests;
   const launcher = page.getByRole('listitem', { name: 'Adicionar nova Sprint' });
   const sprintCard = page.locator('.sprint-card').first();
   const [launcherBox, sprintBox] = await Promise.all([
@@ -47,14 +46,24 @@ test('abre e cancela o rascunho de uma nova Sprint sem criar no Azure', async ({
   expect(Math.abs(launcherBox!.y - sprintBox!.y)).toBeLessThanOrEqual(1);
 
   await sprints.openNewSprintDraft();
-  expect(holidayRequests).toBe(requestsBeforeOpeningDraft);
 
   await expect(page.getByRole('listitem', { name: 'Rascunho de nova Sprint' })).toBeVisible();
   await expect(page.getByLabel('Nome')).not.toHaveValue('');
   await expect(page.getByLabel('Início (1º dia útil)')).not.toHaveValue('');
   await expect(page.getByLabel('Fim (calculado pela duração padrão)')).not.toHaveValue('');
 
-  const start = await page.getByLabel('Início (1º dia útil)').inputValue();
+  const startInput = page.getByLabel('Início (1º dia útil)');
+  const originalStart = await startInput.inputValue();
+  const revisedStartDate = new Date(`${originalStart}T00:00:00Z`);
+  revisedStartDate.setUTCDate(revisedStartDate.getUTCDate() + 1);
+  const holidayRefresh = page.waitForRequest(request => new URL(request.url()).pathname === '/api/sprints/holidays');
+  const holidayResponse = page.waitForResponse(response => new URL(response.url()).pathname === '/api/sprints/holidays');
+  await startInput.fill(revisedStartDate.toISOString().slice(0, 10));
+  await Promise.all([holidayRefresh, holidayResponse]);
+  expect(providerBrowserRequests).toBe(0);
+  await expect(page.locator('.holiday-state, .holiday-list')).toBeVisible();
+
+  const start = await startInput.inputValue();
   const match = duration.match(/^([1-9]\d*)\s*([dw])$/i);
   expect(match).not.toBeNull();
   const finishDate = new Date(`${start}T00:00:00Z`);

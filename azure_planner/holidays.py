@@ -3,14 +3,21 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import shutil
 import subprocess
+import threading
+import time
 from datetime import date, datetime
 from urllib.parse import urlencode
 
 from .config import AppError
 
-FERIADOS_API_URL = "https://feriadosapi.com/api/v1/feriados/cidade/3550308?ano=2026"
+FERIADOS_API_URL = "https://feriadosapi.com/api/v1/feriados/cidade/3550308"
+HOLIDAY_CACHE_TTL_SECONDS = 6 * 60 * 60
+_HOLIDAY_CACHE = {}
+_HOLIDAY_CACHE_LOCK = threading.Lock()
+_HOLIDAY_YEAR_LOCKS = {}
 
 
 class HolidayApiError(AppError):
@@ -92,7 +99,39 @@ def holidays_for_period(config, start_value, finish_value):
     if start > finish or (finish - start).days > 3650:
         raise AppError("O período para consulta de feriados é inválido ou excede 10 anos.")
 
-    payload = _curl_get_json(FERIADOS_API_URL, token)
+    holidays = []
+    for year in range(start.year, finish.year + 1):
+        holidays.extend(_holidays_for_year(token, year))
+    return [
+        item for item in holidays
+        if start.isoformat() <= item["date"] <= finish.isoformat()
+    ]
+
+
+def _holidays_for_year(token, year):
+    cache_key = (year, hashlib.sha256(token.encode("utf-8")).hexdigest())
+    with _HOLIDAY_CACHE_LOCK:
+        year_lock = _HOLIDAY_YEAR_LOCKS.setdefault(cache_key, threading.Lock())
+        cached = _HOLIDAY_CACHE.get(cache_key)
+        if cached and cached[0] > time.monotonic():
+            return list(cached[1])
+
+    # Prevent duplicate provider requests when parallel drafts ask for the same year.
+    with year_lock:
+        with _HOLIDAY_CACHE_LOCK:
+            cached = _HOLIDAY_CACHE.get(cache_key)
+            if cached and cached[0] > time.monotonic():
+                return list(cached[1])
+
+        url = f"{FERIADOS_API_URL}?{urlencode({'ano': year})}"
+        payload = _curl_get_json(url, token)
+        holidays = _parse_year_holidays(payload, year)
+        with _HOLIDAY_CACHE_LOCK:
+            _HOLIDAY_CACHE[cache_key] = (time.monotonic() + HOLIDAY_CACHE_TTL_SECONDS, tuple(holidays))
+        return list(holidays)
+
+
+def _parse_year_holidays(payload, year):
     holidays = payload.get("feriados") if isinstance(payload, dict) else None
     if not isinstance(holidays, list):
         raise AppError("A Feriados API retornou uma resposta inesperada.")
@@ -110,7 +149,7 @@ def holidays_for_period(config, start_value, finish_value):
                 holiday_date = date.fromisoformat(str(raw_date))
             except ValueError:
                 continue
-        if start <= holiday_date <= finish:
+        if holiday_date.year == year:
             results.append({"date": holiday_date.isoformat(), "name": str(name)})
     results.sort(key=lambda item: (item["date"], item["name"].casefold()))
     return results

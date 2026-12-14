@@ -504,8 +504,9 @@ function renderCommands(commands){
   }).join('')}</tbody></table>`;
 }
 let newSprintState='closed',newSprintDraft=null,newSprintAutoName=true,newSprintError='',newSprintPartial=false,newSprintPartialKind='',newSprintCreated=null;
-let newSprintHolidayState='idle',newSprintHolidayError='',newSprintHolidayRetryable=true,newSprintHolidays=[],newSprintManualDays=[],newSprintManualDate='';
-let sprintHolidayCacheState='idle',sprintHolidayCacheError='',sprintHolidayCacheRetryable=true,sprintHolidayCache=[],sprintHolidayFetch=null;
+let newSprintHolidayState='idle',newSprintHolidayError='',newSprintHolidayRetryable=true,newSprintHolidays=[],newSprintManualDays=[],newSprintManualDate='',newSprintHolidayRequest=0;
+const sprintHolidayPeriodCache=new Map(),sprintHolidayPeriodRequests=new Map();
+const sprintHolidayPeriodCacheTtl=6*60*60*1000;
 let showSensitiveCommands=false,lastCommandSnapshot='';
 try{showSensitiveCommands=localStorage.getItem('show-sensitive-commands')==='true'}catch{}
 $('show-sensitive-commands').checked=showSensitiveCommands;
@@ -673,7 +674,7 @@ async function loadSprints(older=sprintOlder,newer=sprintNewer){
     sprintOlder=1;sprintNewer=-1;sprintsLoaded=true;hasNewerSprints=j.has_newer;
     sprintRows=j.sprints;
     if(!sprintEditMode)renderSprintTimeline();
-    if(!sprintHolidayFetch&&sprintHolidayCacheState==='idle')loadSprintHolidayCache();
+    if(initialLoad){const upcoming=defaultNewSprintDraft();if(upcoming)requestHolidayPeriod(upcoming.start,upcoming.finish).catch(()=>{})}
     setStatus($('sprints-status'),'Iterações carregadas.','ok');
     if(initialLoad){
       const currentCard=timeline.querySelector('.sprint-card.current');
@@ -750,43 +751,40 @@ function renderNewSprintCards(){
   const progressCard=newSprintState==='creating'&&draft?`<article class="sprint-card new-sprint-card new-sprint-progress" role="listitem" aria-label="Criando nova Sprint"><div class="sprint-card-content"><span class="sprint-badge">Nova</span><h3>${esc(draft.name)}</h3><p class="sprint-dates"><time datetime="${esc(draft.start)}">${esc(formatSprintDate(draft.start))}</time><span>até</span><time datetime="${esc(draft.finish)}">${esc(formatSprintDate(draft.finish))}</time></p><p class="sprint-duration">${duration}</p><div class="sprint-edit-result"><span class="spinner" aria-hidden="true"></span><span>Criando Sprint...</span></div></div></article>`:'';
   return formCard+progressCard;
 }
-async function loadSprintHolidayCache(retry=false){
-  if(sprintHolidayFetch)return sprintHolidayFetch;
-  if(sprintHolidayCacheState==='success'&&!retry)return;
-  sprintHolidayCacheState='loading';sprintHolidayCacheError='';sprintHolidayCacheRetryable=true;
-  if(newSprintState!=='closed'){syncDraftHolidaySuggestions();renderSprintTimeline()}
-  sprintHolidayFetch=(async()=>{
-    try{
-      const result=await api('/api/sprints/holidays',{start:'2026-01-01',finish:'2026-12-31'});
-      sprintHolidayCache=(result.holidays||[]);
-      sprintHolidayCacheState='success';
-    }catch(error){
-      sprintHolidayCacheState='error';sprintHolidayCacheError=error.message;sprintHolidayCacheRetryable=error.retryable!==false;
-    }finally{
-      sprintHolidayFetch=null;
-      if(newSprintState!=='closed'){syncDraftHolidaySuggestions();renderSprintTimeline()}
-    }
-  })();
-  return sprintHolidayFetch;
+function requestHolidayPeriod(start,finish){
+  const key=`${start}/${finish}`;
+  const cached=sprintHolidayPeriodCache.get(key);
+  if(cached&&cached.expiresAt>Date.now())return Promise.resolve(cached.holidays);
+  if(cached)sprintHolidayPeriodCache.delete(key);
+  if(sprintHolidayPeriodRequests.has(key))return sprintHolidayPeriodRequests.get(key);
+  const request=api('/api/sprints/holidays',{start,finish}).then(result=>{const holidays=result.holidays||[];sprintHolidayPeriodCache.set(key,{holidays,expiresAt:Date.now()+sprintHolidayPeriodCacheTtl});return holidays}).finally(()=>sprintHolidayPeriodRequests.delete(key));
+  sprintHolidayPeriodRequests.set(key,request);
+  return request;
 }
-function syncDraftHolidaySuggestions(){
+async function loadNewSprintHolidays(focusId=document.activeElement?.id||''){
   if(!newSprintDraft?.start||!newSprintDraft?.finish)return;
-  const previous=new Map(newSprintHolidays.map(item=>[item.date,item.selected]));
-  if(sprintHolidayCacheState==='loading'){newSprintHolidayState='loading';newSprintHolidayError='';newSprintHolidayRetryable=true;newSprintHolidays=[];return}
-  if(sprintHolidayCacheState==='error'){newSprintHolidayState='error';newSprintHolidayError=sprintHolidayCacheError;newSprintHolidayRetryable=sprintHolidayCacheRetryable;newSprintHolidays=[];return}
-  if(sprintHolidayCacheState!=='success'){newSprintHolidayState='idle';newSprintHolidays=[];return}
-  newSprintHolidays=sprintHolidayCache.filter(item=>item.date>=newSprintDraft.start&&item.date<=newSprintDraft.finish).map(item=>({date:item.date,name:item.name,selected:previous.has(item.date)?previous.get(item.date):true}));
-  newSprintHolidayState=newSprintHolidays.length?'success':'empty';newSprintHolidayError='';
+  const requestId=++newSprintHolidayRequest,previous=new Map(newSprintHolidays.map(item=>[item.date,item.selected]));
+  newSprintHolidayState='loading';newSprintHolidayError='';newSprintHolidayRetryable=true;newSprintHolidays=[];renderSprintTimeline();
+  try{
+    const holidays=await requestHolidayPeriod(newSprintDraft.start,newSprintDraft.finish);
+    if(requestId!==newSprintHolidayRequest)return;
+    newSprintHolidays=holidays.map(item=>({date:item.date,name:item.name,selected:previous.has(item.date)?previous.get(item.date):true}));
+    newSprintHolidayState=newSprintHolidays.length?'success':'empty';
+  }catch(error){
+    if(requestId!==newSprintHolidayRequest)return;
+    newSprintHolidayState='error';newSprintHolidayError=error.message;newSprintHolidayRetryable=error.retryable!==false;
+  }
+  renderSprintTimeline();if(focusId&&document.activeElement===document.body)$(focusId)?.focus();
 }
-function openNewSprintDraft(){newSprintDraft=defaultNewSprintDraft();newSprintAutoName=true;newSprintError='';newSprintPartial=false;newSprintPartialKind='';newSprintManualDays=[];newSprintManualDate='';newSprintHolidays=[];newSprintHolidayState='idle';newSprintState='draft';syncDraftHolidaySuggestions();renderSprintTimeline();$('new-sprint-name')?.focus()}
+function openNewSprintDraft(){newSprintDraft=defaultNewSprintDraft();newSprintAutoName=true;newSprintError='';newSprintPartial=false;newSprintPartialKind='';newSprintManualDays=[];newSprintManualDate='';newSprintHolidays=[];newSprintHolidayState='idle';newSprintState='draft';renderSprintTimeline();loadNewSprintHolidays();$('new-sprint-name')?.focus()}
 function closeNewSprintDraft(){if(newSprintState==='creating')return;newSprintState='closed';if(!newSprintPartial)newSprintDraft=null;if(!newSprintPartial)newSprintError='';renderSprintTimeline()}
-function updateNewSprintDate(field,value){if(!newSprintDraft)return;newSprintDraft[field]=value;if(field==='start'&&value)newSprintDraft.finish=sprintFinishFromStart(value);if(newSprintAutoName&&newSprintDraft.finish)newSprintDraft.name=sprintNameForDate(newSprintDraft.finish);newSprintError='';syncDraftHolidaySuggestions();renderSprintTimeline();$(`new-sprint-${field}`)?.focus()}
+function updateNewSprintDate(field,value){if(!newSprintDraft)return;newSprintDraft[field]=value;if(field==='start'&&value)newSprintDraft.finish=sprintFinishFromStart(value);if(newSprintAutoName&&newSprintDraft.finish)newSprintDraft.name=sprintNameForDate(newSprintDraft.finish);newSprintError='';renderSprintTimeline();loadNewSprintHolidays(`new-sprint-${field}`)}
 async function createNewSprint(){if(!newSprintDraft||newSprintState==='creating')return;const validation=newSprintValidationMessage();if(validation){newSprintError=validation;renderSprintTimeline();return}newSprintState='creating';newSprintError='';renderSprintTimeline();try{const result=await api('/api/sprints/create',{...config(),name:newSprintDraft.name.trim(),start:newSprintDraft.start,finish:newSprintDraft.finish,team_days_off:selectedTeamDaysOff()});newSprintCreated=result.sprint;newSprintState='closed';newSprintDraft=null;newSprintPartial=false;newSprintPartialKind='';sprintNewer=-1;await loadSprints(sprintOlder,-1);setStatus($('sprints-status'),`Sprint “${newSprintCreated.name}” criada e adicionada à equipe.`,'ok')}catch(error){newSprintError=error.message;newSprintPartial=/days off não foram salvos|existe no projeto.*não foi adicionada à equipe|existe no projeto.*não retornou o identificador/i.test(error.message);newSprintPartialKind=/days off não foram salvos/i.test(error.message)?'days_off':'team';newSprintState=newSprintPartial?'partial':'draft';renderSprintTimeline();setStatus($('sprints-status'),error.message,'error')}}
 document.querySelector('#sprints-timeline').addEventListener('click',event=>{const button=event.target.closest('[data-new-sprint-action]');if(!button)return;if(button.dataset.newSprintAction==='start')openNewSprintDraft();if(button.dataset.newSprintAction==='cancel')closeNewSprintDraft();if(button.dataset.newSprintAction==='resume'){newSprintState='partial';renderSprintTimeline()}});
 $('sprints-helper').addEventListener('click',event=>{if(!event.target.closest('[data-new-sprint-action="resume"]'))return;newSprintState='partial';renderSprintTimeline()});
 document.querySelector('#sprints-timeline').addEventListener('click',event=>{
   const button=event.target.closest('[data-holiday-action]');if(!button)return;
-  if(button.dataset.holidayAction==='retry'){loadSprintHolidayCache(true);return}
+  if(button.dataset.holidayAction==='retry'){sprintHolidayPeriodCache.delete(`${newSprintDraft.start}/${newSprintDraft.finish}`);loadNewSprintHolidays();return}
   if(button.dataset.holidayAction==='calendar'){const input=$('new-sprint-manual-date');if(input?.showPicker)input.showPicker();else input?.focus();return}
   if(button.dataset.holidayAction==='add-manual'){
     const day=$('new-sprint-manual-date')?.value||'';

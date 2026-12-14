@@ -23,6 +23,18 @@ LAST_SPRINT = {
 
 
 class SprintCreationTests(unittest.TestCase):
+    def test_normalizes_relative_team_iteration_path_before_cli_create(self):
+        relative_latest = {**LAST_SPRINT, "path": "Example\\Iteration\\Release 1\\Sprint 27 - Janeiro"}
+        with patch.object(boards, "team_iterations", return_value=([relative_latest], relative_latest)), patch.object(
+            boards, "run_az", side_effect=[[], {"identifier": "new-sprint-id"}, {"id": "new-sprint-id"}]
+        ) as run_az:
+            boards.create_sprint(CONFIG, "27 - Fevereiro", "2027-02-01", "2027-02-28")
+
+        expected_parent = "\\Example\\Iteration\\Release 1"
+        for call_args in run_az.call_args_list[:2]:
+            args = call_args.args[0]
+            self.assertEqual(args[args.index("--path") + 1], expected_parent)
+
     def test_creates_project_iteration_then_adds_it_to_the_team(self):
         with patch.object(boards, "team_iterations", return_value=([LAST_SPRINT], LAST_SPRINT)), patch.object(
             boards, "run_az", side_effect=[[], {"identifier": "new-sprint-id"}, {"id": "new-sprint-id"}]

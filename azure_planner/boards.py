@@ -123,6 +123,15 @@ def sprint_view(item):
     return {"name": item.get("name") or item["path"].split("\\")[-1], "path": item["path"], "start": item["start"].isoformat(), "finish": item["finish"].isoformat() if item["finish"] else None}
 
 
+def absolute_iteration_path(path, project):
+    parts = [part for part in str(path or "").replace("/", "\\").split("\\") if part]
+    if not parts:
+        raise AppError("Não foi possível identificar o caminho absoluto da iteração.")
+    if parts[0].casefold() != str(project).strip().casefold():
+        parts.insert(0, str(project).strip())
+    return "\\" + "\\".join(parts)
+
+
 def sprint_window(config, older=3, newer=3):
     iterations, current = team_iterations(config)
     current_index = next(i for i, item in enumerate(iterations) if item["path"] == current["path"])
@@ -165,14 +174,14 @@ def update_sprint_dates(config, iteration_id, start_value, finish_value):
 
     return run_az([
         "boards", "iteration", "project", "update",
-        "--path", sprint["path"],
+        "--path", absolute_iteration_path(sprint["path"], config["project"]),
         "--start-date", start.isoformat(),
         "--finish-date", finish.isoformat(),
         *context_args(config),
     ])
 
 
-def _find_iteration_by_path(raw, target_path):
+def _find_iteration_by_path(raw, target_path, project):
     if isinstance(raw, list):
         nodes = raw
     elif isinstance(raw, dict):
@@ -180,13 +189,13 @@ def _find_iteration_by_path(raw, target_path):
         nodes = value if isinstance(value, list) else [raw]
     else:
         nodes = []
-    target = target_path.casefold()
+    target = absolute_iteration_path(target_path, project).casefold()
     for node in nodes:
         if not isinstance(node, dict):
             continue
-        if str(node.get("path") or "").casefold() == target:
+        if node.get("path") and absolute_iteration_path(node["path"], project).casefold() == target:
             return node
-        child = _find_iteration_by_path(node.get("children"), target_path)
+        child = _find_iteration_by_path(node.get("children"), target_path, project)
         if child:
             return child
     return None
@@ -257,11 +266,15 @@ def create_sprint(config, name_value, start_value, finish_value, team_days_off=N
     latest = iterations[-1]
     if latest.get("finish") is None:
         raise AppError("A última Sprint da equipe não tem data de término. Defina a data antes de criar outra Sprint.")
-    parent_path = latest["path"].rsplit("\\", 1)[0]
+    latest_path = absolute_iteration_path(latest["path"], config["project"])
+    parent_path = latest_path.rsplit("\\", 1)[0]
     if not parent_path:
         raise AppError("Não foi possível identificar o agrupamento da última Sprint.")
     new_path = f"{parent_path}\\{name}"
-    existing_team_sprint = next((item for item in iterations if item["path"].casefold() == new_path.casefold()), None)
+    existing_team_sprint = next((
+        item for item in iterations
+        if absolute_iteration_path(item["path"], config["project"]).casefold() == new_path.casefold()
+    ), None)
     if existing_team_sprint:
         if existing_team_sprint["start"] == start and existing_team_sprint["finish"] == finish:
             _set_team_days_off(config, existing_team_sprint.get("id"), days_off)
@@ -281,7 +294,7 @@ def create_sprint(config, name_value, start_value, finish_value, team_days_off=N
         "--path", parent_path,
         "--depth", "1",
         *context_args(config),
-    ]), new_path)
+    ]), new_path, config["project"])
     if existing:
         attributes = existing.get("attributes") if isinstance(existing.get("attributes"), dict) else {}
         existing_start = parse_day(attributes.get("startDate") or existing.get("startDate"))

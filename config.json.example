@@ -1,10 +1,10 @@
 {
-  "organization": "",
-  "project": "",
-  "team": "",
+  "organization": "https://dev.azure.com/tjerj/",
+  "project": "eproc",
+  "team": "DIDEP",
   "area": "eproc\\eproc\\DIDEP",
   "log_max_size_mb": 10,
   "log_retention_days": 30,
-  "sprint_duration": "30d",
+  "sprint_duration": "4w",
   "feriados_api_token": ""
 }

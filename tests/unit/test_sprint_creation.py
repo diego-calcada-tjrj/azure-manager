@@ -22,42 +22,61 @@ LAST_SPRINT = {
 }
 
 
+def project_iteration_tree(include_new_sprint=False):
+    children = [{
+        "id": "last-sprint",
+        "path": "Example\\Iteration\\Release 1\\Sprint 27 - Janeiro",
+        "name": "Sprint 27 - Janeiro",
+    }]
+    if include_new_sprint:
+        children.append({
+            "identifier": "new-sprint-id",
+            "path": "Example\\Iteration\\Release 1\\27 - Fevereiro",
+            "attributes": {"startDate": "2027-02-01T00:00:00Z", "finishDate": "2027-02-28T00:00:00Z"},
+        })
+    return {"path": "Example", "children": [{
+        "path": "Example\\Iteration",
+        "children": [{"path": "Example\\Iteration\\Release 1", "children": children}],
+    }]}
+
+
 class SprintCreationTests(unittest.TestCase):
     def test_normalizes_relative_team_iteration_path_before_cli_create(self):
         relative_latest = {**LAST_SPRINT, "path": "Example\\Iteration\\Release 1\\Sprint 27 - Janeiro"}
         with patch.object(boards, "team_iterations", return_value=([relative_latest], relative_latest)), patch.object(
-            boards, "run_az", side_effect=[[], {"identifier": "new-sprint-id"}, {"id": "new-sprint-id"}]
+            boards, "run_az", side_effect=[project_iteration_tree(), {"identifier": "new-sprint-id"}, {"id": "new-sprint-id"}]
         ) as run_az:
             boards.create_sprint(CONFIG, "27 - Fevereiro", "2027-02-01", "2027-02-28")
 
-        expected_parent = "\\Example\\Iteration\\Release 1"
-        for call_args in run_az.call_args_list[:2]:
-            args = call_args.args[0]
-            self.assertEqual(args[args.index("--path") + 1], expected_parent)
+        list_args = run_az.call_args_list[0].args[0]
+        self.assertEqual(list_args[:4], ["boards", "iteration", "project", "list"])
+        self.assertNotIn("--path", list_args)
+        create_args = run_az.call_args_list[1].args[0]
+        self.assertEqual(create_args[create_args.index("--path") + 1], "Example\\Iteration\\Release 1")
 
     def test_creates_project_iteration_then_adds_it_to_the_team(self):
         with patch.object(boards, "team_iterations", return_value=([LAST_SPRINT], LAST_SPRINT)), patch.object(
-            boards, "run_az", side_effect=[[], {"identifier": "new-sprint-id"}, {"id": "new-sprint-id"}]
+            boards, "run_az", side_effect=[project_iteration_tree(), {"identifier": "new-sprint-id"}, {"id": "new-sprint-id"}]
         ) as run_az:
             sprint = boards.create_sprint(CONFIG, "27 - Fevereiro", "2027-02-01", "2027-02-28")
 
         self.assertEqual(sprint, {
             "id": "new-sprint-id",
             "name": "27 - Fevereiro",
-            "path": "\\Example\\Iteration\\Release 1\\27 - Fevereiro",
+            "path": "Example\\Iteration\\Release 1\\27 - Fevereiro",
             "start": "2027-02-01",
             "finish": "2027-02-28",
         })
         self.assertEqual(run_az.call_args_list, [
             call([
                 "boards", "iteration", "project", "list",
-                "--path", "\\Example\\Iteration\\Release 1", "--depth", "1",
+                "--depth", "50",
                 "--org", CONFIG["organization"], "--project", CONFIG["project"], "--output", "json",
             ]),
             call([
                 "boards", "iteration", "project", "create",
                 "--name", "27 - Fevereiro",
-                "--path", "\\Example\\Iteration\\Release 1",
+                "--path", "Example\\Iteration\\Release 1",
                 "--start-date", "2027-02-01",
                 "--finish-date", "2027-02-28",
                 "--org", CONFIG["organization"], "--project", CONFIG["project"], "--output", "json",
@@ -75,7 +94,7 @@ class SprintCreationTests(unittest.TestCase):
         def run_az_side_effect(args, **kwargs):
             calls.append(args)
             if args[:4] == ["boards", "iteration", "project", "list"]:
-                return []
+                return project_iteration_tree()
             if args[:4] == ["boards", "iteration", "project", "create"]:
                 return {"identifier": "new-sprint-id"}
             if args[:4] == ["boards", "iteration", "team", "add"]:
@@ -101,13 +120,8 @@ class SprintCreationTests(unittest.TestCase):
         ])
 
     def test_reuses_existing_project_iteration_after_a_partial_previous_attempt(self):
-        existing = {
-            "identifier": "new-sprint-id",
-            "path": "\\Example\\Iteration\\Release 1\\27 - Fevereiro",
-            "attributes": {"startDate": "2027-02-01T00:00:00Z", "finishDate": "2027-02-28T00:00:00Z"},
-        }
         with patch.object(boards, "team_iterations", return_value=([LAST_SPRINT], LAST_SPRINT)), patch.object(
-            boards, "run_az", side_effect=[[existing], {"id": "new-sprint-id"}]
+            boards, "run_az", side_effect=[project_iteration_tree(include_new_sprint=True), {"id": "new-sprint-id"}]
         ) as run_az:
             sprint = boards.create_sprint(CONFIG, "27 - Fevereiro", "2027-02-01", "2027-02-28")
 
@@ -147,7 +161,7 @@ class SprintCreationTests(unittest.TestCase):
         with patch.object(boards, "team_iterations", return_value=([LAST_SPRINT], LAST_SPRINT)), patch.object(
             boards,
             "run_az",
-            side_effect=[[], {"identifier": "new-sprint-id"}, AppError("Permissão negada")],
+            side_effect=[project_iteration_tree(), {"identifier": "new-sprint-id"}, AppError("Permissão negada")],
         ):
             with self.assertRaisesRegex(AppError, "existe no projeto.*não foi adicionada à equipe"):
                 boards.create_sprint(CONFIG, "Sprint 28", "2027-02-01", "2027-02-28")

@@ -6,5 +6,6 @@
   "log_max_size_mb": 10,
   "log_retention_days": 30,
   "sprint_duration": "4w",
+  "feriados_api_city_code": "3304557",
   "feriados_api_token": ""
 }

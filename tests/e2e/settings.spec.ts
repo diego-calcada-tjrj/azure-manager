@@ -34,6 +34,25 @@ test('salva a duração padrão da Sprint em dias ou semanas', async ({ connecte
   await expect(page.locator('#settings-status')).toHaveText('Configurações salvas.');
 });
 
+test('salva o código IBGE da cidade para sugestões de feriados', async ({ connectedApp, page }) => {
+  const settings = new SettingsPage(page, connectedApp);
+  await settings.open();
+  const cityCode = page.getByLabel('Código IBGE da cidade');
+  const original = await cityCode.inputValue();
+
+  await cityCode.fill('3550308');
+  await page.getByRole('button', { name: 'Salvar configurações' }).click();
+  await expect(page.locator('#settings-status')).toHaveText('Configurações salvas.');
+  await expect(cityCode).toHaveValue('3550308');
+
+  await page.reload();
+  await settings.open();
+  await expect(page.getByLabel('Código IBGE da cidade')).toHaveValue('3550308');
+  await page.getByLabel('Código IBGE da cidade').fill(original);
+  await page.getByRole('button', { name: 'Salvar configurações' }).click();
+  await expect(page.locator('#settings-status')).toHaveText('Configurações salvas.');
+});
+
 test('não devolve o token da Feriados API à interface após salvá-lo', async ({ connectedApp, page }) => {
   const settings = new SettingsPage(page, connectedApp);
   await settings.open();

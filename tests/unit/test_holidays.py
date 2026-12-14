@@ -44,11 +44,31 @@ class HolidaySuggestionTests(unittest.TestCase):
         self.assertEqual(run_curl.call_count, 1)
         args = run_curl.call_args_list[0].args[0]
         request_config = run_curl.call_args_list[0].kwargs["input"]
-        self.assertIn(f"{FERIADOS_API_URL}?ano=2026", request_config)
-        self.assertEqual(FERIADOS_API_URL, "https://feriadosapi.com/api/v1/feriados/cidade/3550308")
+        self.assertIn(f"{FERIADOS_API_URL}/3304557?ano=2026", request_config)
+        self.assertEqual(FERIADOS_API_URL, "https://feriadosapi.com/api/v1/feriados/cidade")
         self.assertIn('header = "X-API-Key: example-secret"', request_config)
         self.assertNotIn("example-secret", args)
         self.assertNotIn("Authorization", request_config)
+
+    def test_uses_configured_city_code_in_the_request_url(self):
+        with patch("azure_planner.holidays.shutil.which", return_value="/usr/bin/curl"), patch(
+            "azure_planner.holidays.subprocess.run", return_value=curl_response({"feriados": []})
+        ) as run_curl:
+            holidays_for_period(
+                {"feriados_api_token": "example-secret", "feriados_api_city_code": "3550308"},
+                "2026-01-01",
+                "2026-01-31",
+            )
+            holidays_for_period(
+                {"feriados_api_token": "example-secret", "feriados_api_city_code": "3304557"},
+                "2026-01-01",
+                "2026-01-31",
+            )
+
+        request_configs = [call.kwargs["input"] for call in run_curl.call_args_list]
+        self.assertIn(f"{FERIADOS_API_URL}/3550308?ano=2026", request_configs[0])
+        self.assertIn(f"{FERIADOS_API_URL}/3304557?ano=2026", request_configs[1])
+        self.assertEqual(run_curl.call_count, 2)
 
     def test_cross_year_period_fetches_and_caches_each_year_separately(self):
         def response_for_year(args, **kwargs):

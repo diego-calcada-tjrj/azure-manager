@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import json
 import hashlib
+import json
 import shutil
 import subprocess
 import threading
@@ -11,9 +11,9 @@ import time
 from datetime import date, datetime
 from urllib.parse import urlencode
 
-from .config import AppError
+from .config import AppError, normalize_feriados_city_code
 
-FERIADOS_API_URL = "https://feriadosapi.com/api/v1/feriados/cidade/3550308"
+FERIADOS_API_URL = "https://feriadosapi.com/api/v1/feriados/cidade"
 HOLIDAY_CACHE_TTL_SECONDS = 6 * 60 * 60
 _HOLIDAY_CACHE = {}
 _HOLIDAY_CACHE_LOCK = threading.Lock()
@@ -99,17 +99,18 @@ def holidays_for_period(config, start_value, finish_value):
     if start > finish or (finish - start).days > 3650:
         raise AppError("O período para consulta de feriados é inválido ou excede 10 anos.")
 
+    city_code = normalize_feriados_city_code(config.get("feriados_api_city_code"), fallback=True)
     holidays = []
     for year in range(start.year, finish.year + 1):
-        holidays.extend(_holidays_for_year(token, year))
+        holidays.extend(_holidays_for_year(token, city_code, year))
     return [
         item for item in holidays
         if start.isoformat() <= item["date"] <= finish.isoformat()
     ]
 
 
-def _holidays_for_year(token, year):
-    cache_key = (year, hashlib.sha256(token.encode("utf-8")).hexdigest())
+def _holidays_for_year(token, city_code, year):
+    cache_key = (city_code, year, hashlib.sha256(token.encode("utf-8")).hexdigest())
     with _HOLIDAY_CACHE_LOCK:
         year_lock = _HOLIDAY_YEAR_LOCKS.setdefault(cache_key, threading.Lock())
         cached = _HOLIDAY_CACHE.get(cache_key)
@@ -123,7 +124,7 @@ def _holidays_for_year(token, year):
             if cached and cached[0] > time.monotonic():
                 return list(cached[1])
 
-        url = f"{FERIADOS_API_URL}?{urlencode({'ano': year})}"
+        url = f"{FERIADOS_API_URL}/{city_code}?{urlencode({'ano': year})}"
         payload = _curl_get_json(url, token)
         holidays = _parse_year_holidays(payload, year)
         with _HOLIDAY_CACHE_LOCK:

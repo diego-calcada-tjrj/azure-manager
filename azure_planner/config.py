@@ -18,6 +18,7 @@ DEFAULT_CONFIG = {
     "log_max_size_mb": 10,
     "log_retention_days": 30,
     "sprint_duration": "30d",
+    "feriados_api_city_code": "3304557",
     "feriados_api_token": "",
 }
 LOG_CONFIG_RANGES = {
@@ -48,6 +49,9 @@ def load_config():
             except (TypeError, ValueError):
                 config[key] = DEFAULT_CONFIG[key]
         config["sprint_duration"] = normalize_sprint_duration(config["sprint_duration"], fallback=True)
+        config["feriados_api_city_code"] = normalize_feriados_city_code(
+            config["feriados_api_city_code"], fallback=True
+        )
         return config
     except (OSError, ValueError):
         return DEFAULT_CONFIG.copy()
@@ -58,7 +62,7 @@ def save_config(data):
     clean = {
         key: data.get(
             key,
-            previous.get(key, DEFAULT_CONFIG[key]) if key == "feriados_api_token" else DEFAULT_CONFIG[key],
+            previous.get(key, DEFAULT_CONFIG[key]) if key in ("feriados_api_token", "feriados_api_city_code") else DEFAULT_CONFIG[key],
         )
         for key in DEFAULT_CONFIG
     }
@@ -67,6 +71,7 @@ def save_config(data):
     clean["feriados_api_token"] = str(clean["feriados_api_token"] or "").strip()
     if len(clean["feriados_api_token"]) > 512 or any(ord(char) < 32 for char in clean["feriados_api_token"]):
         raise AppError("O token da Feriados API é inválido.")
+    clean["feriados_api_city_code"] = normalize_feriados_city_code(clean["feriados_api_city_code"])
     for key, (minimum, maximum) in LOG_CONFIG_RANGES.items():
         value = clean[key]
         if isinstance(value, bool):
@@ -94,3 +99,14 @@ def normalize_sprint_duration(value, fallback=False):
     if fallback:
         return DEFAULT_CONFIG["sprint_duration"]
     raise AppError("Duração da Sprint: informe dias ou semanas, por exemplo 30d ou 4w (máximo 3650d ou 520w).")
+
+
+def normalize_feriados_city_code(value, fallback=False):
+    code = str(value or "").strip()
+    if not code:
+        return DEFAULT_CONFIG["feriados_api_city_code"]
+    if re.fullmatch(r"\d{7}", code):
+        return code
+    if fallback:
+        return DEFAULT_CONFIG["feriados_api_city_code"]
+    raise AppError("Código IBGE da cidade: informe 7 dígitos.")

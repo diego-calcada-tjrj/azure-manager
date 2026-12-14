@@ -123,8 +123,13 @@ def sprint_view(item):
     return {"name": item.get("name") or item["path"].split("\\")[-1], "path": item["path"], "start": item["start"].isoformat(), "finish": item["finish"].isoformat() if item["finish"] else None}
 
 
-def iteration_path_key(path):
-    return "\\".join(part.casefold() for part in str(path or "").replace("/", "\\").split("\\") if part)
+def iteration_path_key(path, project):
+    parts = [part.casefold() for part in str(path or "").replace("/", "\\").split("\\") if part]
+    if parts and parts[0] == str(project or "").strip().casefold():
+        parts = parts[1:]
+    if parts and parts[0] == "iteration":
+        parts = parts[1:]
+    return "\\".join(parts)
 
 
 def _project_iteration_tree(config):
@@ -176,7 +181,7 @@ def update_sprint_dates(config, iteration_id, start_value, finish_value):
         raise AppError("A Sprint informada não pertence à equipe configurada.")
 
     project_tree = _project_iteration_tree(config)
-    project_sprint = _find_iteration_by_path(project_tree, sprint["path"])
+    project_sprint = _find_iteration_by_path(project_tree, sprint["path"], config["project"])
     if not project_sprint:
         raise AppError("Não foi possível localizar a Sprint na árvore de iterações do projeto.")
     return run_az([
@@ -188,7 +193,7 @@ def update_sprint_dates(config, iteration_id, start_value, finish_value):
     ])
 
 
-def _find_iteration_by_path(raw, target_path):
+def _find_iteration_by_path(raw, target_path, project):
     if isinstance(raw, list):
         nodes = raw
     elif isinstance(raw, dict):
@@ -196,13 +201,13 @@ def _find_iteration_by_path(raw, target_path):
         nodes = value if isinstance(value, list) else [raw]
     else:
         nodes = []
-    target = iteration_path_key(target_path)
+    target = iteration_path_key(target_path, project)
     for node in nodes:
         if not isinstance(node, dict):
             continue
-        if node.get("path") and iteration_path_key(node["path"]) == target:
+        if node.get("path") and iteration_path_key(node["path"], project) == target:
             return node
-        child = _find_iteration_by_path(node.get("children"), target_path)
+        child = _find_iteration_by_path(node.get("children"), target_path, project)
         if child:
             return child
     return None
@@ -277,7 +282,7 @@ def create_sprint(config, name_value, start_value, finish_value, team_days_off=N
     team_new_path = f"{team_parent_path}\\{name}"
     existing_team_sprint = next((
         item for item in iterations
-        if iteration_path_key(item["path"]) == iteration_path_key(team_new_path)
+        if iteration_path_key(item["path"], config["project"]) == iteration_path_key(team_new_path, config["project"])
     ), None)
     if existing_team_sprint:
         if existing_team_sprint["start"] == start and existing_team_sprint["finish"] == finish:
@@ -294,7 +299,7 @@ def create_sprint(config, name_value, start_value, finish_value, team_days_off=N
         raise AppError("A nova Sprint deve começar depois do término da última Sprint da equipe.")
 
     project_tree = _project_iteration_tree(config)
-    project_latest = _find_iteration_by_path(project_tree, latest["path"])
+    project_latest = _find_iteration_by_path(project_tree, latest["path"], config["project"])
     if not project_latest:
         raise AppError("Não foi possível localizar a última Sprint na árvore de iterações do projeto.")
     latest_path = project_latest["path"].replace("/", "\\")
@@ -302,7 +307,7 @@ def create_sprint(config, name_value, start_value, finish_value, team_days_off=N
     if not parent_path:
         raise AppError("Não foi possível identificar o agrupamento da última Sprint.")
     new_path = f"{parent_path}\\{name}"
-    existing = _find_iteration_by_path(project_tree, new_path)
+    existing = _find_iteration_by_path(project_tree, new_path, config["project"])
     if existing:
         attributes = existing.get("attributes") if isinstance(existing.get("attributes"), dict) else {}
         existing_start = parse_day(attributes.get("startDate") or existing.get("startDate"))

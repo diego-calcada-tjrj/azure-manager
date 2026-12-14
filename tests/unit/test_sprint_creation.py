@@ -54,6 +54,27 @@ class SprintCreationTests(unittest.TestCase):
         create_args = run_az.call_args_list[1].args[0]
         self.assertEqual(create_args[create_args.index("--path") + 1], "Example\\Iteration\\Release 1")
 
+    def test_matches_team_path_without_iteration_root_to_project_tree(self):
+        config = {**CONFIG, "project": "eproc"}
+        team_latest = {**LAST_SPRINT, "path": "eproc\\DIDEP\\27 - Janeiro"}
+        project_tree = {
+            "path": "\\eproc\\Iteration",
+            "children": [{
+                "path": "\\eproc\\Iteration\\DIDEP",
+                "children": [{"path": "\\eproc\\Iteration\\DIDEP\\27 - Janeiro"}],
+            }],
+        }
+        with patch.object(boards, "team_iterations", return_value=([team_latest], team_latest)), patch.object(
+            boards, "run_az", side_effect=[project_tree, {"identifier": "new-sprint-id"}, {"id": "new-sprint-id"}]
+        ) as run_az:
+            boards.create_sprint(config, "27 - Fevereiro", "2027-02-01", "2027-02-28")
+
+        create_args = run_az.call_args_list[1].args[0]
+        self.assertEqual(
+            create_args[create_args.index("--path") + 1],
+            "\\eproc\\Iteration\\DIDEP",
+        )
+
     def test_creates_project_iteration_then_adds_it_to_the_team(self):
         with patch.object(boards, "team_iterations", return_value=([LAST_SPRINT], LAST_SPRINT)), patch.object(
             boards, "run_az", side_effect=[project_iteration_tree(), {"identifier": "new-sprint-id"}, {"id": "new-sprint-id"}]

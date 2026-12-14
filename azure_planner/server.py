@@ -129,12 +129,12 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=run_login, args=(args,), daemon=True).start()
                 self.send_json({"message": "Login iniciado."})
             elif path == "/api/sprints":
-                config = save_config(data)
+                config = load_config()
                 older = int(data.get("older", 3))
                 newer = int(data.get("newer", 3))
                 self.send_json(sprint_window(config, older, newer))
             elif path == "/api/sprint-dates":
-                config = save_config(data)
+                config = load_config()
                 result = update_sprint_dates(
                     config,
                     data.get("iteration_id"),
@@ -143,7 +143,7 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 self.send_json({"iteration": result})
             elif path == "/api/sprints/create":
-                config = save_config(data)
+                config = load_config()
                 result = create_sprint(
                     config,
                     data.get("name"),
@@ -153,18 +153,18 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 self.send_json({"sprint": result})
             elif path == "/api/sprint-capacity":
-                config = save_config(data)
+                config = load_config()
                 self.send_json(sprint_capacity(config, data.get("iteration_id")))
             elif path == "/api/sprints/holidays":
                 self.send_json({"holidays": holidays_for_period(load_config(), data.get("start"), data.get("finish"))})
             elif path == "/api/duplicate/iterations":
-                config = save_config(data)
+                config = load_config()
                 self.send_json({"iterations": duplicate_iterations(config)})
             elif path == "/api/duplicate/items":
-                config = save_config(data)
+                config = load_config()
                 self.send_json(duplicate_sprint_items(config, data.get("origin_iteration_id")))
             elif path == "/api/duplicate/create":
-                config = save_config(data)
+                config = load_config()
                 access = connection_status(config)
                 if access.get("state") != "connected":
                     raise AppError("Valide a conexão com o Azure Boards antes de criar work items.")

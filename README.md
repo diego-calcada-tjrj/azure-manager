@@ -5,87 +5,93 @@ iterações, criar Sprints e duplicar Work Items entre iterações.
 
 ## Requisitos e instalação
 
-### Requisitos obrigatórios
+### 1. Pré-requisitos
 
-  --------------------------------------------------------------------------------------------------------
-  Ferramenta              Versão / observação     Verificar instalação
-  ----------------------- ----------------------- --------------------------------------------------------
-  Python                  3.10 ou superior        `python3 --version`
+Instale os seguintes componentes antes de executar a aplicação:
 
-  Azure CLI               Versão atual            `az version`
+- **Python 3.10 ou superior** — execução do backend.
+- **Azure CLI** — autenticação e acesso ao Azure DevOps.
+- **Extensão `azure-devops`** — comandos do Azure Boards.
+- **curl** — consulta à Feriados API.
 
-  Extensão `azure-devops` Necessária para os      `az extension show --name azure-devops --output table`
-                          comandos do Azure       
-                          Boards                  
+Para verificar se estão instalados:
 
-  curl                    Necessário para         `curl --version`
-                          consultar a Feriados    
-                          API                     
-  --------------------------------------------------------------------------------------------------------
+``` bash
+python3 --version
+az version
+curl --version
+az extension show --name azure-devops --output table
+```
 
-> **Windows:** os comandos de verificação podem ser executados no
-> PowerShell, ajustando `python3` para `python` se necessário.\
-> **Linux/WSL:** execute os comandos no terminal da distribuição Linux.
+> No Windows, use `python --version` caso o comando `python3` não esteja
+> disponível.
 
-### Instalar a extensão do Azure DevOps
+### 2. Instalar a extensão do Azure DevOps
 
-Instale a extensão manualmente antes de iniciar a aplicação:
+A extensão deve estar instalada antes de iniciar a aplicação. Execute no
+terminal:
 
 ``` bash
 az extension add --name azure-devops
 ```
 
-Confirme a instalação:
+Confirme:
 
 ``` bash
 az extension show --name azure-devops --output table
 ```
 
-A instalação manual evita que o Azure CLI tente solicitar confirmação
-interativa durante uma execução iniciada pela aplicação.
+**Importante:** faça essa instalação manualmente. Quando a aplicação
+executa comandos do Azure CLI sem um terminal interativo, a instalação
+automática pode ficar aguardando uma confirmação e terminar em timeout.
 
-### Obter o projeto
+### 3. Baixar o projeto
 
 ``` bash
 git clone https://github.com/diego-calcada-tjrj/azure-manager.git
 cd azure-manager
 ```
 
-### Iniciar a aplicação
+### 4. Iniciar a aplicação
 
--   **Windows:** execute `run.bat`.
--   **Linux/WSL:** execute:
+**Windows (PowerShell ou Prompt de Comando):**
+
+``` powershell
+.\run.bat
+```
+
+**Linux ou WSL:**
 
 ``` bash
 chmod +x run.sh
 ./run.sh
 ```
 
-A aplicação abre em `http://127.0.0.1:8765`.
+A aplicação será disponibilizada em:
+
+`http://127.0.0.1:8765`
 
 O programa não instala Python, Azure CLI ou outras ferramentas no
 computador.
 
-### Configuração do navegador no WSL
+### 5. Configurar o navegador no WSL (se necessário)
 
-Se o Azure CLI não conseguir abrir o navegador automaticamente,
-configure o WSL para encaminhar a URL ao Windows.
-
-Teste:
+Se o Azure CLI não conseguir abrir o navegador durante o login, teste o
+encaminhamento para o navegador padrão do Windows:
 
 ``` bash
 explorer.exe "https://login.microsoftonline.com"
 ```
 
-Se o navegador padrão do Windows abrir, configure permanentemente:
+Se o navegador abrir, configure a variável `BROWSER` permanentemente:
 
 ``` bash
 echo 'export BROWSER="explorer.exe"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
-Se preferir usar o Chrome diretamente, ajuste o caminho conforme a
-instalação do Windows. Exemplo:
+Para usar o Chrome diretamente, informe o caminho correto do executável
+no Windows. Exemplo:
 
 ``` bash
 export BROWSER="/mnt/c/Program Files (x86)/Google/Chrome/Application/chrome.exe"
@@ -95,38 +101,36 @@ export BROWSER="/mnt/c/Program Files (x86)/Google/Chrome/Application/chrome.exe"
 
 1.  Na primeira execução, a aplicação cria `config.json` a partir de
     `config.json.example`, caso o arquivo ainda não exista.
-2.  Em **Configurações**, informe a organização, o projeto e a equipe do
-    Azure Boards.
+2.  Abra **Configurações** e informe a organização, o projeto e a equipe
+    do Azure Boards.
 3.  Confirme o caminho da área e da iteração, conforme a configuração do
     projeto, e salve.
-4.  Na faixa de conexão, clique em **Entrar com Microsoft** se for
-    necessário autenticar.
+4.  Na faixa de conexão, clique em **Entrar com Microsoft** se precisar
+    autenticar.
 5.  O login utiliza `az login --allow-no-subscriptions`. Esse parâmetro
     permite autenticar uma conta sem assinatura Azure; não concede
     permissões no Azure DevOps.
 6.  A aplicação testa o acesso consultando as iterações da equipe. A
     conta precisa ter as permissões adequadas no Azure Boards.
 
-A extensão `azure-devops` deve estar instalada antes da primeira
-consulta. A sessão do Azure CLI é mantida para reutilização entre
-consultas.
+A sessão do Azure CLI é mantida para reutilização entre consultas.
 
 ## Funcionalidades
 
 ### Sprints do time
 
-A tela consulta a linha do tempo da equipe, incluindo uma Sprint passada
-e as próximas Sprints carregadas. Cada cartão permite consultar a
-capacidade agregada e os dias de folga da equipe.
+A tela apresenta a linha do tempo da equipe, incluindo uma Sprint
+passada e as próximas Sprints carregadas. Cada cartão permite consultar
+a capacidade agregada e os dias de folga da equipe.
 
 **Editar datas** permite ajustar a duração da Sprint atual e das
 futuras. Cada dia adicionado ou removido desloca as Sprints seguintes,
 preservando a sequência.
 
--   **Cancelar:** descarta os ajustes locais.
--   **Confirmar alterações:** grava as datas no Azure Boards e informa o
-    andamento. Em caso de falha parcial, a tela informa as Sprints já
-    salvas e recarrega as datas atuais.
+- **Cancelar:** descarta os ajustes locais.
+- **Confirmar alterações:** grava as datas no Azure Boards e informa o
+  andamento. Em caso de falha parcial, a tela informa as Sprints já
+  salvas e recarrega as datas atuais.
 
 As datas pertencem ao caminho de iteração do projeto e também afetam
 outras equipes que utilizem o mesmo caminho.
@@ -136,18 +140,18 @@ outras equipes que utilizem o mesmo caminho.
 Escolha as Sprints de origem e destino. A lista é recarregada quando a
 Sprint de origem é alterada.
 
--   O filtro **Somente atribuídos a mim** fica ativo por padrão e
-    utiliza a conta autenticada no Azure CLI.
--   **Selecionar Todos** marca ou desmarca os itens exibidos.
--   Selecionar um PBI marca todas as Tasks do grupo. Selecionar uma Task
-    marca o PBI, sem alterar as Tasks irmãs.
--   Desmarcar o PBI desmarca todas as Tasks.
--   A prévia mostra somente os itens selecionados. **Cancelar** fecha a
-    prévia sem enviar alterações.
--   **Criar WI's** cria os itens selecionados no destino, preservando
-    tipo, título, descrição, tags, área e responsável. O Azure Boards
-    aplica o estado padrão do tipo e as Tasks são relacionadas ao PBI
-    copiado.
+- O filtro **Somente atribuídos a mim** fica ativo por padrão e utiliza
+  a conta autenticada no Azure CLI.
+- **Selecionar Todos** marca ou desmarca os itens exibidos.
+- Selecionar um PBI marca todas as Tasks do grupo.
+- Selecionar uma Task marca o PBI, sem alterar as Tasks irmãs.
+- Desmarcar o PBI desmarca todas as Tasks.
+- A prévia mostra somente os itens selecionados. **Cancelar** fecha a
+  prévia sem enviar alterações.
+- **Criar WI’s** cria os itens selecionados no destino, preservando
+  tipo, título, descrição, tags, área e responsável. O Azure Boards
+  aplica o estado padrão do tipo e as Tasks são relacionadas ao PBI
+  copiado.
 
 A duplicação utiliza os tipos fixos `Product Backlog Item` e `Task`.
 
@@ -170,13 +174,13 @@ edição no Azure Boards.
 
 As configurações ficam em `config.json`, na pasta do projeto:
 
--   Organização, projeto, equipe e área do Azure Boards.
--   Tamanho máximo do log e período de retenção.
--   Duração padrão da Sprint: dias corridos (por exemplo, `30d`, padrão)
-    ou semanas (por exemplo, `4w`).
--   Código IBGE da cidade usada nas sugestões de feriados (padrão Rio de
-    Janeiro: `3304557`).
--   Token da Feriados API.
+- Organização, projeto, equipe e área do Azure Boards.
+- Tamanho máximo do log e período de retenção.
+- Duração padrão da Sprint: dias corridos (por exemplo, `30d`, padrão)
+  ou semanas (por exemplo, `4w`).
+- Código IBGE da cidade usada nas sugestões de feriados (padrão Rio de
+  Janeiro: `3304557`).
+- Token da Feriados API.
 
 Para durações em dias, se a contagem inclusiva terminar no fim de
 semana, a data final avança até segunda-feira. Em semanas, a Sprint
@@ -213,7 +217,7 @@ python3 -m unittest discover -s tests/unit
 ### Testes de interface (E2E)
 
 Os testes E2E utilizam Playwright Test, TypeScript e Chromium. Requerem
-Node.js 20.19 ou superior.
+**Node.js 20.19 ou superior**.
 
 Instale as dependências e o navegador:
 
@@ -259,10 +263,10 @@ relatório HTML fica em `playwright-report/` e o resultado JUnit em
 
 ### Organização dos testes
 
--   Cenários E2E: `tests/e2e/`.
--   Page Objects: `tests/pages/`.
--   Fixtures compartilhadas: `tests/fixtures/`.
--   Suporte de autenticação e configuração: `tests/support/`.
+- Cenários E2E: `tests/e2e/`.
+- Page Objects: `tests/pages/`.
+- Fixtures compartilhadas: `tests/fixtures/`.
+- Suporte de autenticação e configuração: `tests/support/`.
 
 Os testes utilizam uma cópia temporária da configuração, preservando
 `config.json` e o perfil normal do Azure CLI. Não adicione dados ou
@@ -271,10 +275,12 @@ credenciais ao repositório.
 ### Pipeline
 
 O `azure-pipelines.yml` prepara uma execução manual em agente Linux
-self-hosted. Configure no Azure DevOps Secure Files o arquivo
-`azure-planner-nonprod-config.json` com a configuração de equipe não
-produtiva e cadastre as variáveis `PLAYWRIGHT_NON_PROD_ORGANIZATION` e
-`PLAYWRIGHT_NON_PROD_PROJECT`.
+self-hosted.
+
+Configure no Azure DevOps Secure Files o arquivo
+`azure-planner-nonprod-config.json`, com a configuração de equipe não
+produtiva. Cadastre também as variáveis
+`PLAYWRIGHT_NON_PROD_ORGANIZATION` e `PLAYWRIGHT_NON_PROD_PROJECT`.
 
 O agente precisa de Node.js, Python, Azure CLI, ambiente gráfico para
 Chromium visível e uma sessão Azure CLI autorizada. Se a sessão expirar,
@@ -284,18 +290,24 @@ MFA.
 Restrinja o acesso aos artefatos do pipeline: screenshots, vídeos,
 traces e relatórios podem apresentar dados exibidos pela aplicação.
 
-## Observações de segurança e operação
+## Segurança e observações
 
-As operações **Confirmar alterações**, **Criar Sprint** e **Criar WI's**
-gravam dados no Azure Boards. Confira os dados e a prévia antes de
-confirmar.
+As operações abaixo **gravam dados no Azure Boards**:
 
-Se a criação de Work Items falhar parcialmente, a interface informa os
-IDs já criados e bloqueia uma nova tentativa na mesma prévia para evitar
-duplicatas.
+- **Confirmar alterações:** atualiza as datas das iterações.
+- **Criar Sprint:** cria uma iteração para a equipe.
+- **Criar WI’s:** cria Work Items na Sprint de destino.
 
-A aplicação utiliza Azure DevOps Services. A extensão `azure-devops` do
-Azure CLI não oferece suporte ao Azure DevOps Server.
+Confira os dados antes de confirmar. Se a criação de Work Items falhar
+parcialmente, a interface informa os IDs já criados e bloqueia uma nova
+tentativa na mesma prévia para evitar duplicatas.
 
-Documentação oficial para instalar o Azure CLI:
+O arquivo `config.json` e o diretório `logs/` são ignorados pelo Git.
+Não compartilhe configurações ou logs sem revisar seu conteúdo, pois
+podem conter tokens ou dados retornados pelo Azure CLI.
+
+A aplicação utiliza **Azure DevOps Services**. A extensão `azure-devops`
+do Azure CLI não oferece suporte ao Azure DevOps Server.
+
+Documentação oficial:
 <https://learn.microsoft.com/cli/azure/install-azure-cli>.
